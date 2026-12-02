@@ -63,6 +63,27 @@ class TestIndividualChecks(unittest.TestCase):
         self.assertEqual(C.t_lock_delay(runner(**{key: (0, "screenLock delay is 60 seconds")}))[0], Status.FAIL)
         self.assertEqual(C.t_lock_delay(runner(**{key: (0, "screenLock is off")}))[0], Status.FAIL)
 
+    def test_major_upgrade_is_not_a_missing_patch(self):
+        upgrade_only = "* Label: macOS 27.2.1-26B131\n\tTitle: macOS 27.2.1"
+        mixed = upgrade_only + "\n* Label: macOS Tahoe 26.7.3-25G342\n* Label: Safari27.2TahoeAuto-27.2"
+        base = {"sw_vers -productVersion": (0, "26.6.2")}
+        st, ev = C.t_up_to_date(runner(**base, **{"softwareupdate -l": (0, upgrade_only)}))
+        self.assertEqual(st, Status.PASS)
+        self.assertIn("not counted", ev)
+        st, ev = C.t_up_to_date(runner(**base, **{"softwareupdate -l": (0, mixed)}))
+        self.assertEqual(st, Status.FAIL)
+        self.assertIn("2 pending", ev)
+
+    def test_admin_check_uses_sudo_user(self):
+        os.environ["SUDO_USER"] = "robert"
+        try:
+            r = runner(**{"id -Gn robert": (0, "staff admin")})
+            st, ev = C.t_admin(r)
+        finally:
+            del os.environ["SUDO_USER"]
+        self.assertEqual(st, Status.FAIL)
+        self.assertIn("robert", ev)
+
     def test_idle_time_never_fails(self):
         key = "defaults -currentHost read com.apple.screensaver idleTime"
         self.assertEqual(C.t_idle(runner(**{key: (0, "0")}))[0], Status.FAIL)

@@ -73,3 +73,92 @@ def fixtures(hardened: bool = False) -> Dict[str, Tuple[int, str]]:
             "pmset -g": (0, "System-wide power settings:\nCurrently in use:\n standby              1\n womp                 0\n sleep                1"),
         })
     return f
+
+
+# --------------------------------------------------------------------------
+# Windows
+# --------------------------------------------------------------------------
+
+def windows_fixtures(hardened: bool = False) -> Dict[str, Tuple[int, str]]:
+    """`hardened=False` models a typical home gaming PC; `True` the same PC after remediation."""
+    import json as _json
+
+    from . import windows as W
+
+    f: Dict[str, Tuple[int, str]] = {}
+
+    def ps(script: str, obj) -> None:
+        f[" ".join(W.PS + [script])] = (0, _json.dumps(obj))
+
+    def reg(key: str, name: str, value, kind: str = "REG_DWORD") -> None:
+        if value is None:
+            f[" ".join(W.reg_cmd(key, name))] = (1, "ERROR: The system was unable to find the specified registry key or value.")
+            return
+        data = hex(value) if kind == "REG_DWORD" else value
+        f[" ".join(W.reg_cmd(key, name))] = (0, f"\r\n{key}\r\n    {name}    {kind}    {data}\r\n")
+
+    H = W.HKLM
+    ps(W.PS_HOST, {"host": "DEMO-GAMING-PC", "os": "Microsoft Windows 11 Pro", "version": "10.0.26100",
+                   "model": "MS-7D25", "arch": "AMD64", "user": "demo"})
+    ps(W.PS_FIREWALL, [{"Name": "Domain", "Enabled": "True"}, {"Name": "Private", "Enabled": "True"},
+                       {"Name": "Public", "Enabled": "True"}])
+    ps(W.PS_ACCOUNTS, [{"Name": "Administrator", "Enabled": False, "Sid": "S-1-5-21-111-222-333-500"},
+                       {"Name": "Guest", "Enabled": False, "Sid": "S-1-5-21-111-222-333-501"}])
+    f["whoami /groups"] = (0, "BUILTIN\\Administrators  Alias  S-1-5-32-544  Group used for deny only")
+    reg(W.POL_SYS, "EnableLUA", 1)
+    reg(W.TS, "fDenyTSConnections", 1)
+    reg(rf"{H}\SYSTEM\CurrentControlSet\Control\SecurityProviders\WDigest", "UseLogonCredential", None)
+    reg(rf"{H}\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters", "SMB1", None)
+    reg(rf"{H}\SYSTEM\CurrentControlSet\Services\mrxsmb10", "Start", None)
+    reg(rf"{H}\SYSTEM\CurrentControlSet\Services\RemoteRegistry", "Start", 4)
+    reg(rf"{H}\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", "NoAutoUpdate", None)
+
+    defender = {"rtp": True, "age": 1, "tamper": True, "mode": "Normal",
+                "av": ["Windows Defender"]}
+    ps(W.PS_DEFENDER, defender)
+
+    net_accounts = ("Force user logoff how long after time expires?:       Never\n"
+                    "Minimum password age (days):                          0\n"
+                    "Maximum password age (days):                          42\n"
+                    "Minimum password length:                              {length}\n"
+                    "Length of password history maintained:                None\n"
+                    "Lockout threshold:                                    {lock}\n"
+                    "Lockout duration (minutes):                           10\n"
+                    "Computer role:                                        WORKSTATION\n"
+                    "The command completed successfully.")
+    audit = "System audit policy\nCategory/Subcategory                      Setting\nLogon/Logoff\n  Logon                                   {s}\n"
+
+    if not hardened:
+        f["manage-bde -status C:"] = (0, "Volume C: [Windows]\n    Conversion Status:    Fully Decrypted\n"
+                                         "    Percentage Encrypted: 0.0%\n    Protection Status:    Protection Off\n")
+        reg(rf"{H}\SYSTEM\CurrentControlSet\Control\SecureBoot\State", "UEFISecureBootEnabled", 0)
+        ps(W.PS_DEVICEGUARD, {"running": []})
+        reg(W.LSA, "RunAsPPL", None)
+        reg(W.POL_SYS, "ConsentPromptBehaviorAdmin", 5)
+        reg(rf"{H}\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient", "EnableMulticast", None)
+        reg(rf"{H}\SYSTEM\CurrentControlSet\Control\Remote Assistance", "fAllowToGetHelp", 1)
+        reg(rf"{H}\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer", "NoDriveTypeAutoRun", 0x91)
+        reg(rf"{H}\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging", "EnableScriptBlockLogging", None)
+        reg(W.POL_SYS, "InactivityTimeoutSecs", None)
+        reg(r"HKCU\Control Panel\Desktop", "ScreenSaveActive", "0", "REG_SZ")
+        f["net accounts"] = (0, net_accounts.format(length=0, lock=10))
+        ps(W.PS_PENDING_UPDATES, ["2026-11 Cumulative Update for Windows 11 Version 24H2 for x64-based Systems (KB5070000)",
+                                  "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602",
+                                  "NVIDIA - Display - 32.0.15.8000"])
+        f[f"auditpol /get /subcategory:{W.AUDIT_LOGON_GUID}"] = (0, audit.format(s="Success"))
+    else:
+        f["manage-bde -status C:"] = (0, "Volume C: [Windows]\n    Conversion Status:    Fully Encrypted\n"
+                                         "    Percentage Encrypted: 100.0%\n    Protection Status:    Protection On\n")
+        reg(rf"{H}\SYSTEM\CurrentControlSet\Control\SecureBoot\State", "UEFISecureBootEnabled", 1)
+        ps(W.PS_DEVICEGUARD, {"running": [2]})
+        reg(W.LSA, "RunAsPPL", 2)
+        reg(W.POL_SYS, "ConsentPromptBehaviorAdmin", 2)
+        reg(rf"{H}\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient", "EnableMulticast", 0)
+        reg(rf"{H}\SYSTEM\CurrentControlSet\Control\Remote Assistance", "fAllowToGetHelp", 0)
+        reg(rf"{H}\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer", "NoDriveTypeAutoRun", 0xFF)
+        reg(rf"{H}\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging", "EnableScriptBlockLogging", 1)
+        reg(W.POL_SYS, "InactivityTimeoutSecs", 900)
+        f["net accounts"] = (0, net_accounts.format(length=14, lock=5))
+        ps(W.PS_PENDING_UPDATES, [])
+        f[f"auditpol /get /subcategory:{W.AUDIT_LOGON_GUID}"] = (0, audit.format(s="Success and Failure"))
+    return f

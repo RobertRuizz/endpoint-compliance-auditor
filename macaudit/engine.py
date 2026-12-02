@@ -8,7 +8,15 @@ from dataclasses import asdict, dataclass, field
 from typing import Dict, Iterable, List, Optional
 
 from . import __version__
-from .checks import CHECKS, SEVERITY_WEIGHT, Check, Status
+from .checks import CHECKS as MAC_CHECKS
+from .core import SEVERITY_WEIGHT, Check, Status
+from .windows import PS, PS_HOST, WINDOWS_CHECKS
+
+PLATFORMS = ("macos", "windows")
+
+
+def checks_for(platform: str) -> List[Check]:
+    return WINDOWS_CHECKS if platform == "windows" else MAC_CHECKS
 
 
 @dataclass
@@ -46,11 +54,27 @@ class ScanResult:
 
 # --------------------------------------------------------------------------
 
-def host_info(runner) -> Dict[str, str]:
+def host_info(runner, platform: str = "macos") -> Dict[str, str]:
+    if platform == "windows":
+        r = runner.run(PS + [PS_HOST])
+        try:
+            d = json.loads(r.output) if r.ok else {}
+        except ValueError:
+            d = {}
+        return {
+            "platform": "windows",
+            "hostname": d.get("host") or "unknown",
+            "os_version": f"{d.get('os') or 'Windows'} ({d.get('version') or 'unknown build'})",
+            "model": d.get("model") or "unknown",
+            "arch": d.get("arch") or "unknown",
+            "user": d.get("user") or "unknown",
+        }
+
     def out(cmd):
         r = runner.run(cmd)
         return r.output.strip() if r.ok else "unknown"
     return {
+        "platform": "macos",
         "hostname": out(["scutil", "--get", "ComputerName"]),
         "os_version": f"macOS {out(['sw_vers', '-productVersion'])} ({out(['sw_vers', '-buildVersion'])})",
         "model": out(["sysctl", "-n", "hw.model"]),
@@ -75,14 +99,18 @@ def load_exceptions(path: Optional[str]) -> Dict[str, Dict[str, str]]:
 
 def run_checks(runner, *, is_root: bool, include_slow: bool = True,
                exceptions: Optional[Dict[str, Dict[str, str]]] = None,
-               checks: Iterable[Check] = CHECKS, today: Optional[dt.date] = None) -> ScanResult:
+               checks: Optional[Iterable[Check]] = None, platform: str = "macos",
+               today: Optional[dt.date] = None) -> ScanResult:
     exceptions = exceptions or {}
     today = today or dt.date.today()
+    checks = checks_for(platform) if checks is None else checks
+    elevate = ("Requires Administrator; re-run from an elevated terminal" if platform == "windows"
+               else "Requires sudo; re-run with `sudo` to evaluate")
     findings: List[Finding] = []
 
     for c in checks:
         if c.requires_root and not is_root:
-            status, evidence = Status.SKIPPED, "Requires sudo; re-run with `sudo` to evaluate"
+            status, evidence = Status.SKIPPED, elevate
         elif c.slow and not include_slow:
             status, evidence = Status.SKIPPED, "Slow check skipped (--fast)"
         else:
@@ -110,7 +138,7 @@ def run_checks(runner, *, is_root: bool, include_slow: bool = True,
     result = ScanResult(
         tool_version=__version__,
         scanned_at=dt.datetime.now().astimezone().isoformat(timespec="seconds"),
-        host=host_info(runner),
+        host=host_info(runner, platform),
         findings=findings,
     )
     result.summary = summarize(findings)
@@ -180,4 +208,19 @@ def compare(baseline: ScanResult, current: ScanResult) -> Dict[str, object]:
 
 
 def is_root() -> bool:
-    return hasattr(os, "geteuid") and os.geteuid() == 0
+    """True for root on macOS, or an elevated (Run as Administrator) process on Windows."""
+    if hasattr(os, "geteuid"):
+        return os.geteuid() == 0
+    try:
+        import ctypes
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except Exception:
+        return False
+
+
+def detect_platform(sys_platform: str) -> Optional[str]:
+    if sys_platform == "darwin":
+        return "macos"
+    if sys_platform.startswith("win"):
+        return "windows"
+    return None

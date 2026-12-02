@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "macaudit"
-version = "1.0.0"
-description = "macOS security compliance auditor mapped to NIST 800-53, NIST CSF 2.0 and CIS"
+version = "2.0.0"
+description = "Endpoint security compliance auditor for macOS and Windows, mapped to NIST 800-53, NIST CSF 2.0 and CIS"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }

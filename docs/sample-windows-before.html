@@ -1,0 +1,685 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compliance Report &mdash; DEMO-GAMING-PC</title>
+<style>
+:root {
+  --bg:#f5f5f2; --card:#ffffff; --ink:#1c1d1f; --muted:#6a6d73; --line:#e3e2dc;
+  --pass:#1f7a4d; --fail:#c0392b; --acc:#7b4fb0; --man:#b7791f; --skip:#8a8d93;
+  --high:#c0392b; --med:#c87f0a; --lowc:#4a6fa5; --accent:#1d3557; --barbg:#ecebe5;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg:#141517; --card:#1d1f22; --ink:#ececea; --muted:#9a9da3; --line:#2e3034;
+  --pass:#4cc38a; --fail:#ff6b5e; --acc:#b392f0; --man:#e6b450; --skip:#7d8087;
+  --high:#ff6b5e; --med:#f0a43a; --lowc:#7aa2e3; --accent:#9cc3ff; --barbg:#2a2c30;
+} }
+* { box-sizing:border-box }
+body { margin:0; background:var(--bg); color:var(--ink);
+  font:15px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter, sans-serif; }
+.wrap { max-width:1040px; margin:0 auto; padding:40px 20px 64px }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size:.86em }
+header { display:flex; justify-content:space-between; gap:24px; flex-wrap:wrap; align-items:flex-end;
+  border-bottom:2px solid var(--ink); padding-bottom:18px; margin-bottom:28px }
+.eyebrow { text-transform:uppercase; letter-spacing:.12em; font-size:11px; color:var(--muted); font-weight:600 }
+h1 { font-size:30px; margin:6px 0 4px; letter-spacing:-.02em }
+h2 { font-size:13px; text-transform:uppercase; letter-spacing:.12em; color:var(--muted); margin:36px 0 12px }
+.meta { display:grid; grid-template-columns:auto auto; gap:2px 14px; font-size:13px; color:var(--muted) }
+.meta b { color:var(--ink); font-weight:500 }
+.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:22px }
+.top { display:grid; grid-template-columns: 240px 1fr; gap:18px }
+.ring { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center }
+.ring svg { width:150px; height:150px }
+.ring .val { font-size:34px; font-weight:700; letter-spacing:-.02em }
+.rating { margin-top:10px; font-weight:600; font-size:13px; padding:4px 12px; border-radius:99px }
+.rating.high { background:color-mix(in srgb, var(--high) 15%, transparent); color:var(--high) }
+.rating.elev { background:color-mix(in srgb, var(--med) 18%, transparent); color:var(--med) }
+.rating.mod { background:color-mix(in srgb, var(--lowc) 18%, transparent); color:var(--lowc) }
+.rating.low { background:color-mix(in srgb, var(--pass) 15%, transparent); color:var(--pass) }
+.stats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px }
+.stat { border:1px solid var(--line); border-radius:10px; padding:12px 14px }
+.stat b { display:block; font-size:26px; letter-spacing:-.02em }
+.stat span { font-size:12px; color:var(--muted) }
+.stat.f b { color:var(--fail) } .stat.p b { color:var(--pass) } .stat.a b { color:var(--acc) }
+.stat.m b { color:var(--man) }
+.sevrow { display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; font-size:13px; color:var(--muted); align-items:center }
+.compare { margin-top:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px }
+.delta { font-size:22px; font-weight:700; margin-top:4px } .delta span { font-size:14px; margin-left:8px }
+.delta.up span { color:var(--pass) } .delta.down span { color:var(--fail) }
+.cmp-stats { display:flex; gap:24px; font-size:14px; color:var(--muted) } .cmp-stats b { color:var(--ink); font-size:20px }
+table { width:100%; border-collapse:collapse; font-size:14px }
+td { padding:9px 8px; border-bottom:1px solid var(--line) }
+tr:last-child td { border-bottom:0 }
+.num { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums }
+.barcell { width:28% }
+.bar { height:8px; background:var(--barbg); border-radius:99px; overflow:hidden }
+.bar i { display:block; height:100%; background:var(--accent) }
+.finding { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--skip);
+  border-radius:10px; margin-bottom:8px }
+.finding.s-fail { border-left-color:var(--fail) } .finding.s-pass { border-left-color:var(--pass) }
+.finding.s-risk-accepted { border-left-color:var(--acc) } .finding.s-manual, .finding.s-error { border-left-color:var(--man) }
+summary { list-style:none; cursor:pointer; display:flex; align-items:center; gap:12px; padding:12px 16px }
+summary::-webkit-details-marker { display:none }
+.ftitle { flex:1; font-weight:500 }
+.fid { color:var(--muted); min-width:64px }
+.pill { font-size:11px; font-weight:700; letter-spacing:.04em; padding:3px 8px; border-radius:6px; min-width:96px; text-align:center }
+.p-pass { color:var(--pass); background:color-mix(in srgb, var(--pass) 13%, transparent) }
+.p-fail { color:var(--fail); background:color-mix(in srgb, var(--fail) 13%, transparent) }
+.p-risk-accepted { color:var(--acc); background:color-mix(in srgb, var(--acc) 15%, transparent) }
+.p-manual, .p-error { color:var(--man); background:color-mix(in srgb, var(--man) 15%, transparent) }
+.p-skipped { color:var(--skip); background:color-mix(in srgb, var(--skip) 15%, transparent) }
+.sev { font-size:12px; font-weight:600; width:58px; text-align:right }
+.sev-high { color:var(--high) } .sev-medium { color:var(--med) } .sev-low { color:var(--lowc) }
+.fbody { padding:2px 18px 16px 18px; border-top:1px dashed var(--line) }
+dl { display:grid; grid-template-columns:130px 1fr; gap:8px 16px; margin:14px 0 0 }
+dt { color:var(--muted); font-size:13px } dd { margin:0 }
+.ev { background:var(--barbg); padding:6px 10px; border-radius:6px; overflow-wrap:anywhere }
+.tags { display:flex; flex-wrap:wrap; gap:6px }
+.tag { font-size:12px; border:1px solid var(--line); border-radius:6px; padding:2px 8px; color:var(--muted) }
+.exc { margin-top:12px; padding:10px 12px; border-radius:8px; font-size:13px;
+  background:color-mix(in srgb, var(--acc) 10%, transparent) }
+.toolbar { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap }
+.toolbar button { font:inherit; font-size:13px; border:1px solid var(--line); background:var(--card); color:var(--ink);
+  padding:5px 12px; border-radius:99px; cursor:pointer }
+.toolbar button.on { background:var(--ink); color:var(--bg); border-color:var(--ink) }
+footer { margin-top:40px; font-size:12.5px; color:var(--muted); border-top:1px solid var(--line); padding-top:16px }
+@media (max-width:720px) {
+  .top { grid-template-columns:1fr } .stats { grid-template-columns:repeat(2,1fr) }
+  dl { grid-template-columns:1fr } .fid { display:none } .pill { min-width:0 }
+  summary { flex-wrap:wrap; gap:8px }
+}
+@media print { details { break-inside:avoid } .toolbar { display:none } }
+</style></head>
+<body><div class="wrap">
+<header>
+  <div><div class="eyebrow">Endpoint Security Compliance Assessment</div>
+  <h1>DEMO-GAMING-PC</h1>
+  <div class="meta"><span>System</span><b>Microsoft Windows 11 Pro (10.0.26100) &middot; MS-7D25 (AMD64)</b>
+  <span>Scanned</span><b>2026-12-02 16:07:18-05:00</b>
+  <span>Frameworks</span><b>NIST SP 800-53 Rev. 5 &middot; NIST CSF 2.0 &middot; CIS Microsoft Windows Benchmark</b></div></div>
+  <div class="mono" style="color:var(--muted)">macaudit v2.0.0</div>
+</header>
+
+<section class="top">
+  <div class="card ring">
+    <svg viewBox="0 0 120 120" role="img" aria-label="Compliance score 50.0%">
+      <circle cx="60" cy="60" r="52" fill="none" stroke="var(--barbg)" stroke-width="10"/>
+      <circle cx="60" cy="60" r="52" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round"
+        stroke-dasharray="163.4 326.7" transform="rotate(-90 60 60)"/>
+      <text x="60" y="66" text-anchor="middle" font-size="24" font-weight="700" fill="var(--ink)">50%</text>
+    </svg>
+    <div class="eyebrow">Risk-weighted score</div>
+    <div class="rating high">High Risk</div>
+  </div>
+  <div class="card">
+    <div class="stats">
+      <div class="stat p"><b>12</b><span>Passed</span></div>
+      <div class="stat f"><b>13</b><span>Failed (open)</span></div>
+      <div class="stat a"><b>1</b><span>Risk accepted</span></div>
+      <div class="stat m"><b>1</b><span>Manual review</span></div>
+      <div class="stat"><b>0</b><span>Skipped</span></div>
+      <div class="stat"><b>46.2%</b><span>Raw pass rate (26 evaluated)</span></div>
+    </div>
+    <div class="sevrow">Open findings by severity:
+      <span class="sev sev-high" style="width:auto">3 High</span> &middot;
+      <span class="sev sev-medium" style="width:auto">9 Medium</span> &middot;
+      <span class="sev sev-low" style="width:auto">1 Low</span></div>
+  </div>
+</section>
+
+
+<h2>NIST CSF 2.0 coverage</h2>
+<div class="card" style="padding:8px 14px"><table><tr><td class="mono">DE.CM</td><td>Continuous Monitoring</td>
+<td class="num">2/4</td>
+<td class="barcell"><div class="bar"><i style="width:50%"></i></div></td><td class="num">50%</td></tr><tr><td class="mono">ID.RA</td><td>Risk Assessment</td>
+<td class="num">0/1</td>
+<td class="barcell"><div class="bar"><i style="width:0%"></i></div></td><td class="num">0%</td></tr><tr><td class="mono">PR.AA</td><td>Identity Management, Authentication &amp; Access Control</td>
+<td class="num">6/12</td>
+<td class="barcell"><div class="bar"><i style="width:50%"></i></div></td><td class="num">50%</td></tr><tr><td class="mono">PR.DS</td><td>Data Security</td>
+<td class="num">0/1</td>
+<td class="barcell"><div class="bar"><i style="width:0%"></i></div></td><td class="num">0%</td></tr><tr><td class="mono">PR.IR</td><td>Technology Infrastructure Resilience</td>
+<td class="num">3/4</td>
+<td class="barcell"><div class="bar"><i style="width:75%"></i></div></td><td class="num">75%</td></tr><tr><td class="mono">PR.PS</td><td>Platform Security</td>
+<td class="num">5/11</td>
+<td class="barcell"><div class="bar"><i style="width:45%"></i></div></td><td class="num">45%</td></tr></table></div>
+
+<h2>Findings</h2>
+<div class="toolbar" id="tb">
+  <button class="on" data-f="all">All</button><button data-f="s-fail">Failed</button>
+  <button data-f="s-risk-accepted">Risk accepted</button><button data-f="s-manual">Manual</button>
+  <button data-f="s-pass">Passed</button>
+</div>
+<div id="findings">
+<details class="finding s-fail">
+  <summary>
+    <span class="pill p-fail">FAIL</span>
+    <span class="fid mono">WIN-001</span>
+    <span class="ftitle">BitLocker protects the system drive</span>
+    <span class="sev sev-high">High</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">C: Protection Off (conversion: Fully Decrypted)</dd>
+      <dt>Why it matters</dt><dd>Without disk encryption, anyone with physical access can pull the drive and read every file, including saved browser passwords and game-launcher tokens.</dd>
+      <dt>Remediation</dt><dd>Settings &gt; Privacy &amp; security &gt; Device encryption (Home) or Control Panel &gt; BitLocker Drive Encryption &gt; Turn on (Pro). Save the recovery key to your Microsoft account or print it.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 SC-28</span><span class="tag">800-53 SC-28(1)</span>
+        <span class="tag">CSF PR.DS-01</span>
+        <span class="tag">CIS &sect;18 - Administrative Templates (Computer)</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-fail">
+  <summary>
+    <span class="pill p-fail">FAIL</span>
+    <span class="fid mono">WIN-002</span>
+    <span class="ftitle">UEFI Secure Boot is enabled</span>
+    <span class="sev sev-high">High</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">UEFI Secure Boot is off</dd>
+      <dt>Why it matters</dt><dd>Secure Boot blocks bootkits and unsigned bootloaders that load before Windows and its antivirus.</dd>
+      <dt>Remediation</dt><dd>Enable Secure Boot in the UEFI/BIOS setup (disk must use GPT; CSM/legacy boot off).</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 SI-7</span><span class="tag">800-53 SI-7(9)</span>
+        <span class="tag">CSF PR.PS-01</span>
+        <span class="tag">CIS &sect;18 - Administrative Templates (Computer)</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-fail">
+  <summary>
+    <span class="pill p-fail">FAIL</span>
+    <span class="fid mono">WIN-025</span>
+    <span class="ftitle">No Windows updates are pending</span>
+    <span class="sev sev-high">High</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">2 pending update(s): 2026-11 Cumulative Update for Windows 11 Version 24H2 for x64-based Systems (KB5070000); NVIDIA - Display - 32.0.15.8000</dd>
+      <dt>Why it matters</dt><dd>Pending updates mean published vulnerabilities are still present on the system.</dd>
+      <dt>Remediation</dt><dd>Settings &gt; Windows Update &gt; Check for updates &gt; Install all, then restart.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 SI-2</span><span class="tag">800-53 RA-5</span>
+        <span class="tag">CSF PR.PS-02</span><span class="tag">CSF ID.RA-01</span>
+        <span class="tag">CIS &sect;18 - Administrative Templates (Computer)</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-fail">
+  <summary>
+    <span class="pill p-fail">FAIL</span>
+    <span class="fid mono">WIN-003</span>
+    <span class="ftitle">Memory integrity (HVCI) is running</span>
+    <span class="sev sev-medium">Medium</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Memory integrity (HVCI) is not running</dd>
+      <dt>Why it matters</dt><dd>Hypervisor-protected code integrity stops malicious or vulnerable kernel drivers from loading, a technique ransomware gangs use to kill security tools.</dd>
+      <dt>Remediation</dt><dd>Windows Security &gt; Device security &gt; Core isolation &gt; Memory integrity &gt; On, then restart. Incompatible drivers will be listed; update or remove them.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 SI-7</span><span class="tag">800-53 SC-39</span>
+        <span class="tag">CSF PR.PS-01</span>
+        <span class="tag">CIS &sect;18 - Administrative Templates (Computer)</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-fail">
+  <summary>
+    <span class="pill p-fail">FAIL</span>
+    <span class="fid mono">WIN-009</span>
+    <span class="ftitle">AutoRun is disabled for all drives</span>
+    <span class="sev sev-medium">Medium</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">AutoRun not disabled for all drives (NoDriveTypeAutoRun = 0x91)</dd>
+      <dt>Why it matters</dt><dd>AutoRun lets removable media launch code automatically, a classic USB malware vector.</dd>
+      <dt>Remediation</dt><dd>Group Policy: Computer Configuration &gt; Administrative Templates &gt; Windows Components &gt; AutoPlay Policies &gt; Turn off AutoPlay = Enabled, All drives.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 CM-7</span><span class="tag">800-53 SI-3</span>
+        <span class="tag">CSF PR.PS-05</span>
+        <span class="tag">CIS &sect;18 - Administrative Templates (Computer)</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-fail">
+  <summary>
+    <span class="pill p-fail">FAIL</span>
+    <span class="fid mono">WIN-012</span>
+    <span class="ftitle">LLMNR is disabled</span>
+    <span class="sev sev-medium">Medium</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">LLMNR is enabled (Windows default); name lookups can be spoofed on the local network</dd>
+      <dt>Why it matters</dt><dd>LLMNR answers name lookups from anyone on the local network; tools like Responder abuse it to capture password hashes.</dd>
+      <dt>Remediation</dt><dd>Group Policy: Computer Configuration &gt; Administrative Templates &gt; Network &gt; DNS Client &gt; Turn off multicast name resolution = Enabled.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 CM-7</span><span class="tag">800-53 SC-20</span>
+        <span class="tag">CSF PR.IR-01</span>
+        <span class="tag">CIS &sect;18 - Administrative Templates (Computer)</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-fail">
+  <summary>
+    <span class="pill p-fail">FAIL</span>
+    <span class="fid mono">WIN-014</span>
+    <span class="ftitle">Remote Assistance is disabled</span>
+    <span class="sev sev-medium">Medium</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Remote Assistance connections are allowed</dd>
+      <dt>Why it matters</dt><dd>Remote Assistance invitations are a favorite tool of tech-support scammers.</dd>
+      <dt>Remediation</dt><dd>System Properties &gt; Remote &gt; uncheck &#x27;Allow Remote Assistance connections to this computer&#x27;.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 AC-17</span>
+        <span class="tag">CSF PR.AA-05</span>
+        <span class="tag">CIS &sect;18 - Administrative Templates (Computer)</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-fail">
+  <summary>
+    <span class="pill p-fail">FAIL</span>
+    <span class="fid mono">WIN-021</span>
+    <span class="ftitle">Minimum password length is 14 or more</span>
+    <span class="sev sev-medium">Medium</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Minimum password length is 0 (CIS recommends 14). Applies to local accounts</dd>
+      <dt>Why it matters</dt><dd>Short local passwords fall quickly to offline cracking. (Microsoft accounts use their own policy.)</dd>
+      <dt>Remediation</dt><dd>Local Security Policy &gt; Account Policies &gt; Password Policy &gt; Minimum password length = 14.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 IA-5(1)</span>
+        <span class="tag">CSF PR.AA-01</span>
+        <span class="tag">CIS &sect;1 - Account Policies</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-fail">
+  <summary>
+    <span class="pill p-fail">FAIL</span>
+    <span class="fid mono">WIN-022</span>
+    <span class="ftitle">Account lockout threshold is 5 or fewer attempts</span>
+    <span class="sev sev-medium">Medium</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Lockout threshold is 10 (CIS recommends 5 or fewer, not 0/Never)</dd>
+      <dt>Why it matters</dt><dd>Without a low lockout threshold, local passwords and PINs can be guessed repeatedly.</dd>
+      <dt>Remediation</dt><dd>Local Security Policy &gt; Account Policies &gt; Account Lockout Policy &gt; Account lockout threshold = 5.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 AC-7</span>
+        <span class="tag">CSF PR.AA-03</span>
+        <span class="tag">CIS &sect;1 - Account Policies</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-fail">
+  <summary>
+    <span class="pill p-fail">FAIL</span>
+    <span class="fid mono">WIN-023</span>
+    <span class="ftitle">Screen locks after 15 minutes of inactivity</span>
+    <span class="sev sev-medium">Medium</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">No machine inactivity limit or password-protected screen saver of 15 minutes or less</dd>
+      <dt>Why it matters</dt><dd>An unlocked, unattended PC gives anyone nearby full access to the user&#x27;s accounts.</dd>
+      <dt>Remediation</dt><dd>Local Security Policy &gt; Security Options &gt; &#x27;Interactive logon: Machine inactivity limit&#x27; = 900, or enable a screen saver with &#x27;On resume, display logon screen&#x27; at 15 minutes or less.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 AC-11</span>
+        <span class="tag">CSF PR.AA-03</span>
+        <span class="tag">CIS &sect;2 - Local Policies</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-fail">
+  <summary>
+    <span class="pill p-fail">FAIL</span>
+    <span class="fid mono">WIN-026</span>
+    <span class="ftitle">PowerShell script block logging is enabled</span>
+    <span class="sev sev-medium">Medium</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">PowerShell script block logging is off</dd>
+      <dt>Why it matters</dt><dd>Attackers live off the land with PowerShell; script block logs record what actually ran, even when it was obfuscated.</dd>
+      <dt>Remediation</dt><dd>Group Policy: Administrative Templates &gt; Windows Components &gt; Windows PowerShell &gt; Turn on PowerShell Script Block Logging = Enabled.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 AU-2</span><span class="tag">800-53 AU-12</span>
+        <span class="tag">CSF PR.PS-04</span><span class="tag">CSF DE.CM-09</span>
+        <span class="tag">CIS &sect;18 - Administrative Templates (Computer)</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-fail">
+  <summary>
+    <span class="pill p-fail">FAIL</span>
+    <span class="fid mono">WIN-027</span>
+    <span class="ftitle">Logon events are audited (success and failure)</span>
+    <span class="sev sev-medium">Medium</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Logon events: Success (CIS requires Success and Failure)</dd>
+      <dt>Why it matters</dt><dd>Failed and successful logon records are how brute-force attempts and stolen-credential use are detected.</dd>
+      <dt>Remediation</dt><dd>Run as Administrator: auditpol /set /subcategory:{0CCE9215-69AE-11D9-BED3-505054503030} /success:enable /failure:enable</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 AU-2</span><span class="tag">800-53 AU-12</span>
+        <span class="tag">CSF PR.PS-04</span><span class="tag">CSF DE.CM-01</span>
+        <span class="tag">CIS &sect;17 - Advanced Audit Policy Configuration</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-fail">
+  <summary>
+    <span class="pill p-fail">FAIL</span>
+    <span class="fid mono">WIN-017</span>
+    <span class="ftitle">UAC prompts administrators on the secure desktop</span>
+    <span class="sev sev-low">Low</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">ConsentPromptBehaviorAdmin = 5 (Windows default: Microsoft-signed binaries elevate without a prompt). CIS recommends 2</dd>
+      <dt>Why it matters</dt><dd>The Windows default lets some Microsoft-signed programs elevate silently, which malware abuses to bypass UAC.</dd>
+      <dt>Remediation</dt><dd>Local Security Policy &gt; Security Options &gt; &#x27;UAC: Behavior of the elevation prompt for administrators&#x27; = Prompt for consent on the secure desktop.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 AC-6</span>
+        <span class="tag">CSF PR.AA-05</span>
+        <span class="tag">CIS &sect;2 - Local Policies</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-manual">
+  <summary>
+    <span class="pill p-manual">MANUAL</span>
+    <span class="fid mono">WIN-004</span>
+    <span class="ftitle">LSA protection is enabled</span>
+    <span class="sev sev-medium">Medium</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">RunAsPPL not set; Windows 11 may enable it by default. Verify in Windows Security &gt; Device security &gt; Core isolation &gt; Local Security Authority protection</dd>
+      <dt>Why it matters</dt><dd>Running LSASS as a protected process blocks credential-dumping tools such as Mimikatz from reading password hashes out of memory.</dd>
+      <dt>Remediation</dt><dd>Windows Security &gt; Device security &gt; Core isolation &gt; Local Security Authority protection &gt; On.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 SC-39</span><span class="tag">800-53 IA-5</span>
+        <span class="tag">CSF PR.AA-01</span>
+        <span class="tag">CIS &sect;18 - Administrative Templates (Computer)</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-risk-accepted">
+  <summary>
+    <span class="pill p-risk-accepted">RISK ACCEPTED</span>
+    <span class="fid mono">WIN-018</span>
+    <span class="ftitle">Daily-use account is not an administrator</span>
+    <span class="sev sev-medium">Medium</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">The account running this scan is a member of BUILTIN\Administrators</dd>
+      <dt>Why it matters</dt><dd>Working as admin means one UAC click gives malware full control. Least privilege calls for a separate admin account.</dd>
+      <dt>Remediation</dt><dd>Create a separate admin account, then change the daily account to Standard user in Settings &gt; Accounts &gt; Other users. Many home users formally accept this risk instead.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 AC-6</span><span class="tag">800-53 AC-6(2)</span>
+        <span class="tag">CSF PR.AA-05</span>
+        <span class="tag">CIS &sect;2 - Local Policies</span></dd>
+    </dl><div class="exc"><b>Risk acceptance</b> &mdash; approved by Robert Ruiz (system owner),
+expires 2027-06-30.<br>Single-user home PC; the owner is also the administrator. Compensating controls: UAC on, Defender real-time and Tamper Protection on, no shared use.</div>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">WIN-005</span>
+    <span class="ftitle">WDigest does not store plaintext passwords</span>
+    <span class="sev sev-high">High</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">WDigest does not store plaintext credentials</dd>
+      <dt>Why it matters</dt><dd>With UseLogonCredential = 1, Windows keeps cleartext passwords in memory, where any attacker with admin rights can read them.</dd>
+      <dt>Remediation</dt><dd>Delete or set HKLM\SYSTEM\CurrentControlSet\Control\SecurityProviders\WDigest\UseLogonCredential = 0.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 IA-5</span><span class="tag">800-53 SC-28</span>
+        <span class="tag">CSF PR.AA-01</span>
+        <span class="tag">CIS &sect;18 - Administrative Templates (Computer)</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">WIN-006</span>
+    <span class="ftitle">Real-time antivirus protection is on</span>
+    <span class="sev sev-high">High</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Microsoft Defender real-time protection is on</dd>
+      <dt>Why it matters</dt><dd>Real-time scanning is the last line of defense against malicious downloads, cracked game mods and infected attachments.</dd>
+      <dt>Remediation</dt><dd>Windows Security &gt; Virus &amp; threat protection &gt; Manage settings &gt; Real-time protection &gt; On.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 SI-3</span>
+        <span class="tag">CSF DE.CM-09</span><span class="tag">CSF PR.PS-05</span>
+        <span class="tag">CIS &sect;18 - Administrative Templates (Computer)</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">WIN-010</span>
+    <span class="ftitle">Firewall is on for all profiles</span>
+    <span class="sev sev-high">High</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Firewall is on for Domain, Private, Public</dd>
+      <dt>Why it matters</dt><dd>A profile with the firewall off (often Public) leaves every listening service exposed on that network.</dd>
+      <dt>Remediation</dt><dd>Windows Security &gt; Firewall &amp; network protection: turn on Domain, Private and Public.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 SC-7</span>
+        <span class="tag">CSF PR.IR-01</span>
+        <span class="tag">CIS &sect;9 - Windows Defender Firewall with Advanced Security</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">WIN-011</span>
+    <span class="ftitle">SMBv1 is disabled</span>
+    <span class="sev sev-high">High</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">SMBv1 server and client are not enabled</dd>
+      <dt>Why it matters</dt><dd>SMBv1 is the protocol WannaCry and NotPetya exploited (EternalBlue). Nothing modern needs it.</dd>
+      <dt>Remediation</dt><dd>Turn Windows features on or off &gt; uncheck &#x27;SMB 1.0/CIFS File Sharing Support&#x27;, or run Disable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 CM-7</span>
+        <span class="tag">CSF PR.PS-01</span><span class="tag">CSF PR.IR-01</span>
+        <span class="tag">CIS &sect;18 - Administrative Templates (Computer)</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">WIN-013</span>
+    <span class="ftitle">Remote Desktop is disabled</span>
+    <span class="sev sev-high">High</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Remote Desktop is disabled</dd>
+      <dt>Why it matters</dt><dd>Exposed RDP is one of the most common ransomware entry points; it is constantly brute-forced.</dd>
+      <dt>Remediation</dt><dd>Settings &gt; System &gt; Remote Desktop &gt; Off. If needed, require Network Level Authentication and use a VPN.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 AC-17</span><span class="tag">800-53 IA-2</span>
+        <span class="tag">CSF PR.AA-05</span><span class="tag">CSF PR.IR-01</span>
+        <span class="tag">CIS &sect;18 - Administrative Templates (Computer)</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">WIN-016</span>
+    <span class="ftitle">User Account Control (UAC) is enabled</span>
+    <span class="sev sev-high">High</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">UAC is on (EnableLUA = 1)</dd>
+      <dt>Why it matters</dt><dd>With UAC off, every program an admin runs has full control of the system without asking.</dd>
+      <dt>Remediation</dt><dd>Control Panel &gt; User Accounts &gt; Change User Account Control settings &gt; not &#x27;Never notify&#x27;.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 AC-6</span><span class="tag">800-53 AC-6(10)</span>
+        <span class="tag">CSF PR.AA-05</span>
+        <span class="tag">CIS &sect;2 - Local Policies</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">WIN-024</span>
+    <span class="ftitle">Automatic updates are not disabled</span>
+    <span class="sev sev-high">High</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Automatic updates are not disabled</dd>
+      <dt>Why it matters</dt><dd>Disabling Windows Update leaves known, exploited vulnerabilities unpatched.</dd>
+      <dt>Remediation</dt><dd>Remove the NoAutoUpdate policy and keep Settings &gt; Windows Update active.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 SI-2</span><span class="tag">800-53 SI-2(5)</span>
+        <span class="tag">CSF PR.PS-02</span>
+        <span class="tag">CIS &sect;18 - Administrative Templates (Computer)</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">WIN-007</span>
+    <span class="ftitle">Antivirus signatures are current (7 days or less)</span>
+    <span class="sev sev-medium">Medium</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Antivirus signatures are 1 day(s) old</dd>
+      <dt>Why it matters</dt><dd>Stale definitions miss recent malware families.</dd>
+      <dt>Remediation</dt><dd>Windows Security &gt; Virus &amp; threat protection &gt; Protection updates &gt; Check for updates.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 SI-3</span>
+        <span class="tag">CSF DE.CM-09</span>
+        <span class="tag">CIS &sect;18 - Administrative Templates (Computer)</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">WIN-008</span>
+    <span class="ftitle">Defender Tamper Protection is on</span>
+    <span class="sev sev-medium">Medium</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Tamper Protection is on</dd>
+      <dt>Why it matters</dt><dd>Tamper Protection stops malware (and scripts) from switching Defender off before acting.</dd>
+      <dt>Remediation</dt><dd>Windows Security &gt; Virus &amp; threat protection &gt; Manage settings &gt; Tamper Protection &gt; On.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 SI-3</span><span class="tag">800-53 SI-7</span>
+        <span class="tag">CSF PR.PS-05</span>
+        <span class="tag">CIS &sect;18 - Administrative Templates (Computer)</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">WIN-019</span>
+    <span class="ftitle">Built-in Guest account is disabled</span>
+    <span class="sev sev-medium">Medium</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Built-in Guest account is disabled</dd>
+      <dt>Why it matters</dt><dd>The Guest account allows anonymous, unattributable access.</dd>
+      <dt>Remediation</dt><dd>Run `net user guest /active:no` as Administrator.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 AC-2</span>
+        <span class="tag">CSF PR.AA-01</span>
+        <span class="tag">CIS &sect;2 - Local Policies</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">WIN-020</span>
+    <span class="ftitle">Built-in Administrator account is disabled</span>
+    <span class="sev sev-medium">Medium</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Built-in Administrator account is disabled</dd>
+      <dt>Why it matters</dt><dd>The built-in Administrator (RID 500) is a well-known target and is exempt from lockout by default.</dd>
+      <dt>Remediation</dt><dd>Run `net user administrator /active:no` as Administrator.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 AC-2</span><span class="tag">800-53 AC-6</span>
+        <span class="tag">CSF PR.AA-01</span><span class="tag">CSF PR.AA-05</span>
+        <span class="tag">CIS &sect;2 - Local Policies</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">WIN-015</span>
+    <span class="ftitle">Remote Registry service is disabled</span>
+    <span class="sev sev-low">Low</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Remote Registry service is disabled</dd>
+      <dt>Why it matters</dt><dd>Remote Registry lets other machines read and change this computer&#x27;s registry over the network.</dd>
+      <dt>Remediation</dt><dd>services.msc &gt; Remote Registry &gt; Startup type: Disabled.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 CM-7</span><span class="tag">800-53 AC-17</span>
+        <span class="tag">CSF PR.PS-01</span>
+        <span class="tag">CIS &sect;5 - System Services</span></dd>
+    </dl>
+  </div>
+</details></div>
+
+<footer>
+  <b>Methodology.</b> Each control is tested with read-only operating system commands; no settings are changed.
+  The score weights each evaluated control by severity (High&nbsp;3, Medium&nbsp;2, Low&nbsp;1); risk-accepted
+  findings count as not passed. Manual and skipped checks are excluded from scoring.
+  CIS references point to the benchmark section only; confirm recommendation numbers against the benchmark version in use.
+  Risk rating: 2+ open High = High Risk; 1 High or 3+ Medium = Elevated; any other open finding = Moderate.
+</footer>
+</div>
+<script>
+document.getElementById('tb').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('#tb button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.finding').forEach(d => {
+    const f = b.dataset.f;
+    d.style.display = (f === 'all' || d.classList.contains(f) || (f === 's-manual' && d.classList.contains('s-error'))) ? '' : 'none';
+  });
+});
+</script>
+</body></html>

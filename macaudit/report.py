@@ -133,6 +133,8 @@ def render_html(result: ScanResult, comparison: Optional[dict] = None) -> str:
     counts = s["counts"]
     score = float(s["score"])
     h = result.host
+    cis_name = ("CIS Microsoft Windows Benchmark" if h.get("platform") == "windows"
+                else "CIS macOS Benchmark")
     rating_cls = {"High Risk": "high", "Elevated Risk": "elev", "Moderate Risk": "mod", "Low Risk": "low"}[s["rating"]]
 
     # --- comparison banner
@@ -196,7 +198,7 @@ expires {_e(e['expires'])}.<br>{_e(e['justification'])}{('<br><b>' + _e(e['note'
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>macOS Compliance Report &mdash; {_e(h['hostname'])}</title>
+<title>Compliance Report &mdash; {_e(h['hostname'])}</title>
 <style>
 :root {{
   --bg:#f5f5f2; --card:#ffffff; --ink:#1c1d1f; --muted:#6a6d73; --line:#e3e2dc;
@@ -290,7 +292,7 @@ footer {{ margin-top:40px; font-size:12.5px; color:var(--muted); border-top:1px 
   <h1>{_e(h['hostname'])}</h1>
   <div class="meta"><span>System</span><b>{_e(h['os_version'])} &middot; {_e(h['model'])} ({_e(h['arch'])})</b>
   <span>Scanned</span><b>{_e(result.scanned_at.replace('T', ' '))}</b>
-  <span>Frameworks</span><b>NIST SP 800-53 Rev. 5 &middot; NIST CSF 2.0 &middot; CIS macOS Benchmark</b></div></div>
+  <span>Frameworks</span><b>NIST SP 800-53 Rev. 5 &middot; NIST CSF 2.0 &middot; {cis_name}</b></div></div>
   <div class="mono" style="color:var(--muted)">macaudit v{_e(result.tool_version)}</div>
 </header>
 
@@ -334,7 +336,7 @@ footer {{ margin-top:40px; font-size:12.5px; color:var(--muted); border-top:1px 
 <div id="findings">{rows}</div>
 
 <footer>
-  <b>Methodology.</b> Each control is tested with read-only macOS commands; no settings are changed.
+  <b>Methodology.</b> Each control is tested with read-only operating system commands; no settings are changed.
   The score weights each evaluated control by severity (High&nbsp;3, Medium&nbsp;2, Low&nbsp;1); risk-accepted
   findings count as not passed. Manual and skipped checks are excluded from scoring.
   CIS references point to the benchmark section only; confirm recommendation numbers against the benchmark version in use.

@@ -9,43 +9,12 @@ Every test is read-only. The tool never changes a system setting.
 """
 from __future__ import annotations
 
+import os
 import re
-from dataclasses import dataclass, field
-from typing import Callable, List, Optional, Set, Tuple
+from typing import List, Optional, Set
 
+from .core import SEVERITY_WEIGHT, Check, Status, TestFn  # noqa: F401  (re-exported)
 from .runner import CommandResult
-
-
-class Status:
-    PASS = "PASS"
-    FAIL = "FAIL"
-    MANUAL = "MANUAL"            # could not be determined automatically; verify by hand
-    SKIPPED = "SKIPPED"          # needs sudo, or a slow check was skipped
-    ERROR = "ERROR"              # the command failed unexpectedly
-    RISK_ACCEPTED = "RISK ACCEPTED"  # FAIL covered by an approved, unexpired exception
-
-    SCORED = (PASS, FAIL, RISK_ACCEPTED)
-
-
-SEVERITY_WEIGHT = {"High": 3, "Medium": 2, "Low": 1}
-
-TestFn = Callable[["object"], Tuple[str, str]]  # runner -> (status, evidence)
-
-
-@dataclass(frozen=True)
-class Check:
-    id: str
-    title: str
-    category: str
-    severity: str
-    rationale: str
-    remediation: str
-    nist_800_53: Tuple[str, ...]
-    nist_csf: Tuple[str, ...]
-    cis_section: str
-    test: TestFn = field(repr=False)
-    requires_root: bool = False
-    slow: bool = False
 
 
 # --------------------------------------------------------------------------
@@ -164,14 +133,35 @@ def t_stealth(r):
 SU = "/Library/Preferences/com.apple.SoftwareUpdate"
 
 
+def _major(version: str) -> Optional[int]:
+    m = re.match(r"(\d+)", version)
+    return int(m.group(1)) if m else None
+
+
 def t_up_to_date(r):
     res = r.run(["softwareupdate", "-l"], timeout=120)
     if "No new software available" in res.output:
         return Status.PASS, "No new software available"
-    labels = re.findall(r"\* Label: (.+)", res.output)
-    if labels:
-        return Status.FAIL, f"{len(labels)} pending update(s): " + "; ".join(labels)
-    return Status.ERROR, res.output[-300:] or "no output from softwareupdate"
+    labels = [l.strip() for l in re.findall(r"\* Label: (.+)", res.output)]
+    if not labels:
+        return Status.ERROR, res.output[-300:] or "no output from softwareupdate"
+
+    # A new major macOS release is an upgrade decision, not a missing patch.
+    # Organizations commonly defer major upgrades while staying current on
+    # security updates for the release they run, so upgrades are noted but not failed.
+    current = _major(r.run(["sw_vers", "-productVersion"]).output)
+    patches, upgrades = [], []
+    for label in labels:
+        m = re.match(r"macOS(?: [A-Za-z]+)? (\d+)[\d.]*", label)
+        if m and current is not None and int(m.group(1)) > current:
+            upgrades.append(label)
+        else:
+            patches.append(label)
+
+    note = f" (major upgrade available, not counted: {'; '.join(upgrades)})" if upgrades else ""
+    if patches:
+        return Status.FAIL, f"{len(patches)} pending update(s): " + "; ".join(patches) + note
+    return Status.PASS, "Current release is fully patched" + note
 
 
 def t_guest(r):
@@ -263,12 +253,15 @@ def t_wake_network(r):
 
 
 def t_admin(r):
-    res = r.run(["id", "-Gn"])
+    # Under sudo, evaluate the real user who invoked sudo, not root.
+    user = os.environ.get("SUDO_USER")
+    res = r.run(["id", "-Gn", user] if user else ["id", "-Gn"])
     if not res.ok:
         return Status.ERROR, res.output
+    who = f"'{user}'" if user else "The account running this scan"
     if "admin" in res.output.split():
-        return Status.FAIL, "The account running this scan is in the admin group"
-    return Status.PASS, "The account running this scan is a standard user"
+        return Status.FAIL, f"{who} is in the admin group"
+    return Status.PASS, f"{who} is a standard user"
 
 
 def t_time_sync(r):

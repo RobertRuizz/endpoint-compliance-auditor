@@ -7,8 +7,8 @@ import os
 import sys
 
 from . import __version__
-from .checks import CHECKS
-from .engine import ScanResult, compare, is_root, load_exceptions, run_checks
+from .engine import (PLATFORMS, ScanResult, checks_for, compare, detect_platform, is_root,
+                     load_exceptions, run_checks)
 from .report import terminal, write_html, write_json, write_poam
 from .runner import FixtureRunner, SystemRunner
 
@@ -16,15 +16,18 @@ from .runner import FixtureRunner, SystemRunner
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="macaudit",
-        description="Audit a Mac against security controls mapped to NIST 800-53, NIST CSF 2.0 and CIS. Read-only.")
+        description="Audit a Mac or Windows PC against security controls mapped to NIST 800-53, "
+                    "NIST CSF 2.0 and CIS. Read-only: nothing is changed.")
     p.add_argument("-o", "--output-dir", default="reports", help="where reports are written (default: reports/)")
     p.add_argument("--format", default="html,json,poam",
                    help="comma-separated: html, json, poam (default: all three)")
     p.add_argument("--baseline", metavar="JSON", help="earlier JSON report to compare against")
     p.add_argument("--exceptions", metavar="JSON", help="approved risk exceptions file")
-    p.add_argument("--fast", action="store_true", help="skip slow checks (softwareupdate)")
+    p.add_argument("--fast", action="store_true", help="skip slow checks (pending-update searches)")
     p.add_argument("--demo", choices=["before", "after"],
                    help="run against built-in sample data instead of this machine (works on any OS)")
+    p.add_argument("--os", choices=PLATFORMS, dest="target_os",
+                   help="platform for --demo and --list (default: this machine's OS, else macos)")
     p.add_argument("--list", action="store_true", help="list all checks and their mappings, then exit")
     p.add_argument("--fail-on", choices=["high", "medium", "low", "never"], default="never",
                    help="exit 1 if any open finding is at or above this severity (for CI)")
@@ -33,24 +36,44 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+def _prepare_console() -> None:
+    if os.name == "nt":
+        os.system("")  # enables ANSI colour codes in the classic Windows console
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
 def main(argv=None) -> int:
+    _prepare_console()
     args = build_parser().parse_args(argv)
+    native = detect_platform(sys.platform)
+    platform = args.target_os or native or "macos"
 
     if args.list:
-        for c in CHECKS:
-            flags = " [sudo]" if c.requires_root else (" [slow]" if c.slow else "")
+        elevate = "admin" if platform == "windows" else "sudo"
+        for c in checks_for(platform):
+            flags = f" [{elevate}]" if c.requires_root else (" [slow]" if c.slow else "")
             print(f"{c.id}  {c.severity:<6}  {c.title}{flags}\n"
                   f"         800-53: {', '.join(c.nist_800_53)}  |  CSF: {', '.join(c.nist_csf)}  |  CIS §{c.cis_section}")
         return 0
 
     if args.demo:
-        from .demo import fixtures
-        runner = FixtureRunner(fixtures(hardened=args.demo == "after"))
+        from .demo import fixtures, windows_fixtures
+        hardened = args.demo == "after"
+        runner = FixtureRunner(windows_fixtures(hardened) if platform == "windows" else fixtures(hardened))
         root = True
     else:
-        if sys.platform != "darwin":
-            print("macaudit audits macOS. On other systems, try:  python -m macaudit --demo before", file=sys.stderr)
+        if native is None:
+            print("macaudit audits macOS and Windows. On other systems, try:  python3 -m macaudit --demo before",
+                  file=sys.stderr)
             return 2
+        if args.target_os and args.target_os != native:
+            print(f"--os {args.target_os} only applies to --demo and --list; scanning this {native} machine.",
+                  file=sys.stderr)
+        platform = native
         runner = SystemRunner()
         root = is_root()
 
@@ -60,7 +83,8 @@ def main(argv=None) -> int:
         print(f"Could not load exceptions: {exc}", file=sys.stderr)
         return 2
 
-    result = run_checks(runner, is_root=root, include_slow=not args.fast, exceptions=exceptions)
+    result = run_checks(runner, is_root=root, include_slow=not args.fast, exceptions=exceptions,
+                        platform=platform)
 
     comparison = None
     if args.baseline:
@@ -74,7 +98,7 @@ def main(argv=None) -> int:
     if formats:
         os.makedirs(args.output_dir, exist_ok=True)
         stamp = result.scanned_at[:19].replace(":", "").replace("T", "-")
-        base = os.path.join(args.output_dir, f"macaudit-{stamp}")
+        base = os.path.join(args.output_dir, f"macaudit-{platform}-{stamp}")
         print()
         if "json" in formats:
             write_json(result, base + ".json", comparison)

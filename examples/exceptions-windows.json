@@ -1,0 +1,7 @@
+{
+  "WIN-018": {
+    "justification": "Single-user home PC; the owner is also the administrator. Compensating controls: UAC on, Defender real-time and Tamper Protection on, no shared use.",
+    "approved_by": "Robert Ruiz (system owner)",
+    "expires": "2027-06-30"
+  }
+}

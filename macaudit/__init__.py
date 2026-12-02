@@ -1,2 +1,2 @@
-"""macaudit - macOS endpoint security compliance auditor."""
-__version__ = "1.0.0"
+"""macaudit - macOS and Windows endpoint security compliance auditor."""
+__version__ = "2.0.0"
