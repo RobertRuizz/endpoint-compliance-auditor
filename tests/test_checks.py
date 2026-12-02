@@ -6,12 +6,12 @@ import os
 import tempfile
 import unittest
 
-from macaudit import checks as C
-from macaudit.checks import CHECKS, Status
-from macaudit.demo import fixtures
-from macaudit.engine import compare, run_checks, summarize
-from macaudit.report import render_html, write_poam
-from macaudit.runner import FixtureRunner
+from endpointaudit import checks as C
+from endpointaudit.checks import CHECKS, Status
+from endpointaudit.demo import fixtures
+from endpointaudit.engine import compare, run_checks, summarize
+from endpointaudit.report import render_html, write_poam
+from endpointaudit.runner import FixtureRunner
 
 FW = "/usr/libexec/ApplicationFirewall/socketfilterfw"
 
@@ -159,7 +159,7 @@ class TestReports(unittest.TestCase):
         self.assertNotIn("<script>alert(1)", render_html(res))
 
     def test_json_round_trip(self):
-        from macaudit.engine import ScanResult
+        from endpointaudit.engine import ScanResult
         res = run_checks(FixtureRunner(fixtures()), is_root=True)
         again = ScanResult.from_dict(json.loads(json.dumps(res.to_dict())))
         self.assertEqual(again.summary["score"], res.summary["score"])

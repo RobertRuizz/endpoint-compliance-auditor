@@ -1,7 +1,8 @@
 {
-  "tool_version": "1.0.0",
-  "scanned_at": "2026-12-02T13:34:18-05:00",
+  "tool_version": "2.1.0",
+  "scanned_at": "2026-12-02T18:26:02-05:00",
   "host": {
+    "platform": "macos",
     "hostname": "Demo-MacBook-Pro",
     "os_version": "macOS 15.6 (24G84)",
     "model": "Mac15,3",
@@ -541,7 +542,7 @@
     "rating": "Low Risk"
   },
   "comparison": {
-    "baseline_scanned_at": "2026-12-02T13:34:18-05:00",
+    "baseline_scanned_at": "2026-12-02T18:26:01-05:00",
     "baseline_score": 46.7,
     "current_score": 96.7,
     "score_delta": 50.0,

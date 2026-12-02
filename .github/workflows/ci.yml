@@ -7,26 +7,60 @@ on:
 
 jobs:
   test:
+    name: Tests (Python ${{ matrix.python }})
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
+      fail-fast: false  # one failing version must not hide the result of the others
       matrix:
-        python: ["3.9", "3.12"]
+        python: ["3.10", "3.13"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m unittest discover -s tests -v
-      - run: python -m macaudit --demo before --no-color -o demo-out
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Demo scans (macOS and Windows sample data)
+        run: |
+          python -m endpointaudit --demo before --no-color -o demo-out
+          python -m endpointaudit --demo before --os windows --no-color -o demo-out
 
+  # Live scans of GitHub-hosted runners. Runners are build machines, not hardened
+  # endpoints, so these jobs prove every check executes on a real OS and publish the
+  # reports as artifacts. They are non-blocking: runner image changes outside this
+  # project's control must not turn the build red.
   macos-scan:
-    # Live scan of a GitHub-hosted macOS runner. Runners are not hardened
-    # endpoints, so this job demonstrates the tool rather than gating on it.
+    name: Live scan (macOS runner)
     runs-on: macos-latest
+    timeout-minutes: 15
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
-      - run: sudo python3 -m macaudit --fast --no-color -o reports
+      - name: Scan
+        run: sudo python3 -m endpointaudit --fast --no-color -o reports
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: macos-runner-compliance-report
           path: reports/
+          if-no-files-found: ignore
+
+  windows-scan:
+    name: Live scan (Windows runner)
+    runs-on: windows-latest  # runs elevated, so admin-only checks are evaluated too
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scan
+        run: python -m endpointaudit --fast --no-color -o reports
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-runner-compliance-report
+          path: reports/
+          if-no-files-found: ignore

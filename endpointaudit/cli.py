@@ -15,7 +15,7 @@ from .runner import FixtureRunner, SystemRunner
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="macaudit",
+        prog="endpointaudit",
         description="Audit a Mac or Windows PC against security controls mapped to NIST 800-53, "
                     "NIST CSF 2.0 and CIS. Read-only: nothing is changed.")
     p.add_argument("-o", "--output-dir", default="reports", help="where reports are written (default: reports/)")
@@ -32,7 +32,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--fail-on", choices=["high", "medium", "low", "never"], default="never",
                    help="exit 1 if any open finding is at or above this severity (for CI)")
     p.add_argument("--no-color", action="store_true")
-    p.add_argument("--version", action="version", version=f"macaudit {__version__}")
+    p.add_argument("--version", action="version", version=f"endpointaudit {__version__}")
     return p
 
 
@@ -67,7 +67,7 @@ def main(argv=None) -> int:
         root = True
     else:
         if native is None:
-            print("macaudit audits macOS and Windows. On other systems, try:  python3 -m macaudit --demo before",
+            print("endpointaudit audits macOS and Windows. On other systems, try:  python3 -m endpointaudit --demo before",
                   file=sys.stderr)
             return 2
         if args.target_os and args.target_os != native:
@@ -98,7 +98,7 @@ def main(argv=None) -> int:
     if formats:
         os.makedirs(args.output_dir, exist_ok=True)
         stamp = result.scanned_at[:19].replace(":", "").replace("T", "-")
-        base = os.path.join(args.output_dir, f"macaudit-{platform}-{stamp}")
+        base = os.path.join(args.output_dir, f"endpointaudit-{platform}-{stamp}")
         print()
         if "json" in formats:
             write_json(result, base + ".json", comparison)

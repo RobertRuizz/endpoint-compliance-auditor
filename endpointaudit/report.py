@@ -46,7 +46,7 @@ def terminal(result: ScanResult, color: bool = True, comparison: Optional[dict] 
 
     s = result.summary
     lines = [
-        f"{bold}macaudit {result.tool_version}{reset} - {result.host['hostname']} - {result.host['os_version']}",
+        f"{bold}endpointaudit {result.tool_version}{reset} - {result.host['hostname']} - {result.host['os_version']}",
         "",
     ]
     for f in sorted(result.findings, key=lambda f: f.id):
@@ -293,7 +293,7 @@ footer {{ margin-top:40px; font-size:12.5px; color:var(--muted); border-top:1px 
   <div class="meta"><span>System</span><b>{_e(h['os_version'])} &middot; {_e(h['model'])} ({_e(h['arch'])})</b>
   <span>Scanned</span><b>{_e(result.scanned_at.replace('T', ' '))}</b>
   <span>Frameworks</span><b>NIST SP 800-53 Rev. 5 &middot; NIST CSF 2.0 &middot; {cis_name}</b></div></div>
-  <div class="mono" style="color:var(--muted)">macaudit v{_e(result.tool_version)}</div>
+  <div class="mono" style="color:var(--muted)">endpointaudit v{_e(result.tool_version)}</div>
 </header>
 
 <section class="top">

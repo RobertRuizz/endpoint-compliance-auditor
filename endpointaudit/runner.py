@@ -33,8 +33,10 @@ class SystemRunner:
         if key in self._cache:
             return self._cache[key]
         try:
+            # stdin=DEVNULL: no tool may ever block waiting for input (e.g. a password prompt).
             # errors="replace": Windows tools can emit OEM code-page bytes; never crash on decoding.
-            proc = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=timeout)
+            proc = subprocess.run(cmd, capture_output=True, text=True, errors="replace",
+                                  stdin=subprocess.DEVNULL, timeout=timeout)
             result = CommandResult(proc.returncode, (proc.stdout + proc.stderr).strip())
         except FileNotFoundError:
             result = CommandResult(127, f"command not found: {cmd[0]}")

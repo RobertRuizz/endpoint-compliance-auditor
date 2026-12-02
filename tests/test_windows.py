@@ -2,12 +2,12 @@
 import json
 import unittest
 
-from macaudit import windows as W
-from macaudit.core import Status
-from macaudit.demo import windows_fixtures
-from macaudit.engine import compare, run_checks
-from macaudit.report import render_html
-from macaudit.runner import FixtureRunner
+from endpointaudit import windows as W
+from endpointaudit.core import Status
+from endpointaudit.demo import windows_fixtures
+from endpointaudit.engine import compare, run_checks
+from endpointaudit.report import render_html
+from endpointaudit.runner import FixtureRunner
 
 
 def ps_key(script):
