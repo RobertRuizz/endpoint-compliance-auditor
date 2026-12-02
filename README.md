@@ -20,10 +20,21 @@ It is **read-only**: it never changes a setting. It needs nothing but Python, us
 
 <table>
 <tr>
-<td width="50%"><b>macOS</b><br><img src="docs/screenshot-before.png" alt="macOS compliance report"></td>
-<td width="50%"><b>Windows</b><br><img src="docs/screenshot-windows.png" alt="Windows compliance report"></td>
+<td width="50%"><b>macOS</b> — my MacBook<br><img src="docs/screenshot-before.png" alt="macOS compliance report from the author's MacBook"></td>
+<td width="50%"><b>Windows</b> — my gaming PC<br><img src="docs/screenshot-windows.png" alt="Windows compliance report from the author's gaming PC"></td>
 </tr>
 </table>
+
+## Results on my own machines
+
+These are real scans, not sample data.
+
+| Machine | Score | Open findings | What happened |
+|---|---|---|---|
+| MacBook (macOS 26) | **79.2% → 84.9%** | 1 High · 1 Medium · 3 Low | Turned on firewall stealth mode and immediate screen lock. The rescan also caught a **regression**: *Wake for network access* had been switched back on between scans. The remaining High finding is pending macOS updates. |
+| Gaming PC (Windows 11 Pro) | **70.2%** | 0 High · 7 Medium · 1 Low | No High-severity gaps. Running as an administrator is formally **risk-accepted** with a documented justification and an expiry date. |
+
+![Before and after on my MacBook](docs/screenshot-after.png)
 
 ## Why I built this
 
@@ -144,8 +155,6 @@ python3 -m endpointaudit -o reports/before
 # ...apply fixes...
 python3 -m endpointaudit -o reports/after --baseline reports/before/endpointaudit-*.json
 ```
-
-![Before and after comparison](docs/screenshot-after.png)
 
 Sample reports from demo mode:
 - **macOS:** [before](docs/sample-report-before.html) · [after](docs/sample-report-after.html) · [POA&M](docs/sample-poam.csv)
