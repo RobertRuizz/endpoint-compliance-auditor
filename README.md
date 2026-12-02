@@ -1,4 +1,4 @@
-# endpointaudit
+# End Point Auditor 
 
 **Security compliance auditing for macOS and Windows, mapped to NIST and CIS.**
 
@@ -8,7 +8,7 @@
 ![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-endpointaudit checks how a Mac or Windows PC is configured and turns the results into the evidence a GRC team needs:
+End Point Auditor checks how a Mac or Windows PC is configured and turns the results into the evidence a GRC team needs:
 
 - **27 security controls per platform**, each mapped to **NIST SP 800-53 Rev. 5**, **NIST CSF 2.0** and the **CIS Benchmarks**
 - A **risk-weighted compliance score** and an overall risk rating
