@@ -1,6 +1,6 @@
 # macaudit — macOS Security Compliance Auditor
 
-[![CI](https://github.com/YOUR-USERNAME/mac-compliance-auditor/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR-USERNAME/mac-compliance-auditor/actions/workflows/ci.yml)
+[![CI](https://github.com/RobertRuizz/mac-compliance-auditor/actions/workflows/ci.yml/badge.svg)](https://github.com/RobertRuizz/mac-compliance-auditor/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
 
@@ -17,7 +17,7 @@ Compliance frameworks tell you *what* a secure endpoint looks like, but not how 
 ## Quick start
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/mac-compliance-auditor.git
+git clone https://github.com/RobertRuizz/mac-compliance-auditor.git
 cd mac-compliance-auditor
 python3 -m macaudit              # scan this Mac (read-only)
 sudo python3 -m macaudit         # also evaluates checks that need root
