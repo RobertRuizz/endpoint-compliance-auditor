@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>macOS Compliance Report &mdash; Demo-MacBook-Pro</title>
+<style>
+:root {
+  --bg:#f5f5f2; --card:#ffffff; --ink:#1c1d1f; --muted:#6a6d73; --line:#e3e2dc;
+  --pass:#1f7a4d; --fail:#c0392b; --acc:#7b4fb0; --man:#b7791f; --skip:#8a8d93;
+  --high:#c0392b; --med:#c87f0a; --lowc:#4a6fa5; --accent:#1d3557; --barbg:#ecebe5;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg:#141517; --card:#1d1f22; --ink:#ececea; --muted:#9a9da3; --line:#2e3034;
+  --pass:#4cc38a; --fail:#ff6b5e; --acc:#b392f0; --man:#e6b450; --skip:#7d8087;
+  --high:#ff6b5e; --med:#f0a43a; --lowc:#7aa2e3; --accent:#9cc3ff; --barbg:#2a2c30;
+} }
+* { box-sizing:border-box }
+body { margin:0; background:var(--bg); color:var(--ink);
+  font:15px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter, sans-serif; }
+.wrap { max-width:1040px; margin:0 auto; padding:40px 20px 64px }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size:.86em }
+header { display:flex; justify-content:space-between; gap:24px; flex-wrap:wrap; align-items:flex-end;
+  border-bottom:2px solid var(--ink); padding-bottom:18px; margin-bottom:28px }
+.eyebrow { text-transform:uppercase; letter-spacing:.12em; font-size:11px; color:var(--muted); font-weight:600 }
+h1 { font-size:30px; margin:6px 0 4px; letter-spacing:-.02em }
+h2 { font-size:13px; text-transform:uppercase; letter-spacing:.12em; color:var(--muted); margin:36px 0 12px }
+.meta { display:grid; grid-template-columns:auto auto; gap:2px 14px; font-size:13px; color:var(--muted) }
+.meta b { color:var(--ink); font-weight:500 }
+.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:22px }
+.top { display:grid; grid-template-columns: 240px 1fr; gap:18px }
+.ring { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center }
+.ring svg { width:150px; height:150px }
+.ring .val { font-size:34px; font-weight:700; letter-spacing:-.02em }
+.rating { margin-top:10px; font-weight:600; font-size:13px; padding:4px 12px; border-radius:99px }
+.rating.high { background:color-mix(in srgb, var(--high) 15%, transparent); color:var(--high) }
+.rating.elev { background:color-mix(in srgb, var(--med) 18%, transparent); color:var(--med) }
+.rating.mod { background:color-mix(in srgb, var(--lowc) 18%, transparent); color:var(--lowc) }
+.rating.low { background:color-mix(in srgb, var(--pass) 15%, transparent); color:var(--pass) }
+.stats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px }
+.stat { border:1px solid var(--line); border-radius:10px; padding:12px 14px }
+.stat b { display:block; font-size:26px; letter-spacing:-.02em }
+.stat span { font-size:12px; color:var(--muted) }
+.stat.f b { color:var(--fail) } .stat.p b { color:var(--pass) } .stat.a b { color:var(--acc) }
+.stat.m b { color:var(--man) }
+.sevrow { display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; font-size:13px; color:var(--muted); align-items:center }
+.compare { margin-top:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px }
+.delta { font-size:22px; font-weight:700; margin-top:4px } .delta span { font-size:14px; margin-left:8px }
+.delta.up span { color:var(--pass) } .delta.down span { color:var(--fail) }
+.cmp-stats { display:flex; gap:24px; font-size:14px; color:var(--muted) } .cmp-stats b { color:var(--ink); font-size:20px }
+table { width:100%; border-collapse:collapse; font-size:14px }
+td { padding:9px 8px; border-bottom:1px solid var(--line) }
+tr:last-child td { border-bottom:0 }
+.num { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums }
+.barcell { width:28% }
+.bar { height:8px; background:var(--barbg); border-radius:99px; overflow:hidden }
+.bar i { display:block; height:100%; background:var(--accent) }
+.finding { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--skip);
+  border-radius:10px; margin-bottom:8px }
+.finding.s-fail { border-left-color:var(--fail) } .finding.s-pass { border-left-color:var(--pass) }
+.finding.s-risk-accepted { border-left-color:var(--acc) } .finding.s-manual, .finding.s-error { border-left-color:var(--man) }
+summary { list-style:none; cursor:pointer; display:flex; align-items:center; gap:12px; padding:12px 16px }
+summary::-webkit-details-marker { display:none }
+.ftitle { flex:1; font-weight:500 }
+.fid { color:var(--muted); min-width:64px }
+.pill { font-size:11px; font-weight:700; letter-spacing:.04em; padding:3px 8px; border-radius:6px; min-width:96px; text-align:center }
+.p-pass { color:var(--pass); background:color-mix(in srgb, var(--pass) 13%, transparent) }
+.p-fail { color:var(--fail); background:color-mix(in srgb, var(--fail) 13%, transparent) }
+.p-risk-accepted { color:var(--acc); background:color-mix(in srgb, var(--acc) 15%, transparent) }
+.p-manual, .p-error { color:var(--man); background:color-mix(in srgb, var(--man) 15%, transparent) }
+.p-skipped { color:var(--skip); background:color-mix(in srgb, var(--skip) 15%, transparent) }
+.sev { font-size:12px; font-weight:600; width:58px; text-align:right }
+.sev-high { color:var(--high) } .sev-medium { color:var(--med) } .sev-low { color:var(--lowc) }
+.fbody { padding:2px 18px 16px 18px; border-top:1px dashed var(--line) }
+dl { display:grid; grid-template-columns:130px 1fr; gap:8px 16px; margin:14px 0 0 }
+dt { color:var(--muted); font-size:13px } dd { margin:0 }
+.ev { background:var(--barbg); padding:6px 10px; border-radius:6px; overflow-wrap:anywhere }
+.tags { display:flex; flex-wrap:wrap; gap:6px }
+.tag { font-size:12px; border:1px solid var(--line); border-radius:6px; padding:2px 8px; color:var(--muted) }
+.exc { margin-top:12px; padding:10px 12px; border-radius:8px; font-size:13px;
+  background:color-mix(in srgb, var(--acc) 10%, transparent) }
+.toolbar { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap }
+.toolbar button { font:inherit; font-size:13px; border:1px solid var(--line); background:var(--card); color:var(--ink);
+  padding:5px 12px; border-radius:99px; cursor:pointer }
+.toolbar button.on { background:var(--ink); color:var(--bg); border-color:var(--ink) }
+footer { margin-top:40px; font-size:12.5px; color:var(--muted); border-top:1px solid var(--line); padding-top:16px }
+@media (max-width:720px) {
+  .top { grid-template-columns:1fr } .stats { grid-template-columns:repeat(2,1fr) }
+  dl { grid-template-columns:1fr } .fid { display:none } .pill { min-width:0 }
+  summary { flex-wrap:wrap; gap:8px }
+}
+@media print { details { break-inside:avoid } .toolbar { display:none } }
+</style></head>
+<body><div class="wrap">
+<header>
+  <div><div class="eyebrow">Endpoint Security Compliance Assessment</div>
+  <h1>Demo-MacBook-Pro</h1>
+  <div class="meta"><span>System</span><b>macOS 15.6 (24G84) &middot; Mac15,3 (arm64)</b>
+  <span>Scanned</span><b>2026-12-02 13:34:18-05:00</b>
+  <span>Frameworks</span><b>NIST SP 800-53 Rev. 5 &middot; NIST CSF 2.0 &middot; CIS macOS Benchmark</b></div></div>
+  <div class="mono" style="color:var(--muted)">macaudit v1.0.0</div>
+</header>
+
+<section class="top">
+  <div class="card ring">
+    <svg viewBox="0 0 120 120" role="img" aria-label="Compliance score 96.7%">
+      <circle cx="60" cy="60" r="52" fill="none" stroke="var(--barbg)" stroke-width="10"/>
+      <circle cx="60" cy="60" r="52" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round"
+        stroke-dasharray="315.9 326.7" transform="rotate(-90 60 60)"/>
+      <text x="60" y="66" text-anchor="middle" font-size="24" font-weight="700" fill="var(--ink)">96.7%</text>
+    </svg>
+    <div class="eyebrow">Risk-weighted score</div>
+    <div class="rating low">Low Risk</div>
+  </div>
+  <div class="card">
+    <div class="stats">
+      <div class="stat p"><b>26</b><span>Passed</span></div>
+      <div class="stat f"><b>0</b><span>Failed (open)</span></div>
+      <div class="stat a"><b>1</b><span>Risk accepted</span></div>
+      <div class="stat m"><b>0</b><span>Manual review</span></div>
+      <div class="stat"><b>0</b><span>Skipped</span></div>
+      <div class="stat"><b>96.3%</b><span>Raw pass rate (27 evaluated)</span></div>
+    </div>
+    <div class="sevrow">Open findings by severity:
+      <span class="sev sev-high" style="width:auto">0 High</span> &middot;
+      <span class="sev sev-medium" style="width:auto">0 Medium</span> &middot;
+      <span class="sev sev-low" style="width:auto">0 Low</span></div>
+  </div>
+</section>
+
+<section class="card compare">
+  <div><span class="eyebrow">Since baseline (2026-12-02)</span>
+  <div class="delta up">46.7% &rarr; 96.7%
+  <span>+50.0 pts</span></div></div>
+  <div class="cmp-stats">
+    <div><b>14</b> remediated</div>
+    <div><b>0</b> regressed</div>
+    <div><b>0</b> still open</div>
+  </div>
+</section>
+
+<h2>NIST CSF 2.0 coverage</h2>
+<div class="card" style="padding:8px 14px"><table><tr><td class="mono">ID.RA</td><td>Risk Assessment</td>
+<td class="num">2/2</td>
+<td class="barcell"><div class="bar"><i style="width:100%"></i></div></td><td class="num">100%</td></tr><tr><td class="mono">PR.AA</td><td>Identity Management, Authentication &amp; Access Control</td>
+<td class="num">6/7</td>
+<td class="barcell"><div class="bar"><i style="width:86%"></i></div></td><td class="num">86%</td></tr><tr><td class="mono">PR.DS</td><td>Data Security</td>
+<td class="num">2/2</td>
+<td class="barcell"><div class="bar"><i style="width:100%"></i></div></td><td class="num">100%</td></tr><tr><td class="mono">PR.IR</td><td>Technology Infrastructure Resilience</td>
+<td class="num">8/8</td>
+<td class="barcell"><div class="bar"><i style="width:100%"></i></div></td><td class="num">100%</td></tr><tr><td class="mono">PR.PS</td><td>Platform Security</td>
+<td class="num">12/12</td>
+<td class="barcell"><div class="bar"><i style="width:100%"></i></div></td><td class="num">100%</td></tr></table></div>
+
+<h2>Findings</h2>
+<div class="toolbar" id="tb">
+  <button class="on" data-f="all">All</button><button data-f="s-fail">Failed</button>
+  <button data-f="s-risk-accepted">Risk accepted</button><button data-f="s-manual">Manual</button>
+  <button data-f="s-pass">Passed</button>
+</div>
+<div id="findings">
+<details class="finding s-risk-accepted">
+  <summary>
+    <span class="pill p-risk-accepted">RISK ACCEPTED</span>
+    <span class="fid mono">MAC-024</span>
+    <span class="ftitle">Daily-use account is not an administrator</span>
+    <span class="sev sev-medium">Medium</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">The account running this scan is in the admin group</dd>
+      <dt>Why it matters</dt><dd>Working as admin means any malware the user runs can make system-wide changes after one password prompt. Least privilege calls for a separate admin account used only for administration.</dd>
+      <dt>Remediation</dt><dd>Create a separate admin account, then remove admin rights from the daily account in System Settings &gt; Users &amp; Groups. Many individuals formally accept this risk instead (see exceptions).</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 AC-6</span><span class="tag">800-53 AC-6(2)</span>
+        <span class="tag">CSF PR.AA-05</span>
+        <span class="tag">CIS &sect;5 - System Access, Authentication and Authorization</span></dd>
+    </dl><div class="exc"><b>Risk acceptance</b> &mdash; approved by Robert Ruiz (system owner),
+expires 2027-06-30.<br>Single-user personal Mac; the owner is also the system administrator. Compensating controls: FileVault on, Gatekeeper on, admin password required for every elevation, no shared use.</div>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">MAC-001</span>
+    <span class="ftitle">FileVault disk encryption is enabled</span>
+    <span class="sev sev-high">High</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">FileVault is On.</dd>
+      <dt>Why it matters</dt><dd>A lost or stolen laptop without full-disk encryption exposes every file on it, which turns a hardware loss into a reportable data breach.</dd>
+      <dt>Remediation</dt><dd>System Settings &gt; Privacy &amp; Security &gt; FileVault &gt; Turn On. Store the recovery key with IT (or in a managed escrow), not on the Mac itself.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 SC-28</span><span class="tag">800-53 SC-28(1)</span>
+        <span class="tag">CSF PR.DS-01</span>
+        <span class="tag">CIS &sect;2 - System Settings</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">MAC-002</span>
+    <span class="ftitle">System Integrity Protection (SIP) is enabled</span>
+    <span class="sev sev-high">High</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">System Integrity Protection status: enabled.</dd>
+      <dt>Why it matters</dt><dd>SIP stops even root-level malware from modifying protected system files and processes.</dd>
+      <dt>Remediation</dt><dd>Boot into Recovery (hold the power button on Apple silicon), open Terminal, run `csrutil enable`, restart.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 SI-7</span><span class="tag">800-53 AC-3</span>
+        <span class="tag">CSF PR.PS-01</span>
+        <span class="tag">CIS &sect;5 - System Access, Authentication and Authorization</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">MAC-003</span>
+    <span class="ftitle">Gatekeeper is enabled</span>
+    <span class="sev sev-high">High</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">assessments enabled</dd>
+      <dt>Why it matters</dt><dd>Gatekeeper blocks unsigned and unnotarized apps, which is the main way commodity Mac malware gets installed.</dd>
+      <dt>Remediation</dt><dd>Run `sudo spctl --master-enable`, then set System Settings &gt; Privacy &amp; Security &gt; Allow applications from to &#x27;App Store and identified developers&#x27;.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 CM-14</span><span class="tag">800-53 SI-3</span>
+        <span class="tag">CSF PR.PS-05</span>
+        <span class="tag">CIS &sect;2 - System Settings</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">MAC-004</span>
+    <span class="ftitle">Application firewall is enabled</span>
+    <span class="sev sev-high">High</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Firewall is enabled. (State = 1)</dd>
+      <dt>Why it matters</dt><dd>The firewall blocks unsolicited inbound connections to apps and services, shrinking the attack surface on untrusted networks such as hotels, airports and coffee shops.</dd>
+      <dt>Remediation</dt><dd>System Settings &gt; Network &gt; Firewall &gt; On.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 SC-7</span>
+        <span class="tag">CSF PR.IR-01</span>
+        <span class="tag">CIS &sect;2 - System Settings</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">MAC-006</span>
+    <span class="ftitle">Automatic update checks and downloads are enabled</span>
+    <span class="sev sev-high">High</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Automatic check and download: enabled (AutomaticCheckEnabled = 1, AutomaticDownload = 1)</dd>
+      <dt>Why it matters</dt><dd>Unpatched software is one of the most common entry points for attackers; automatic checks keep the window between a patch&#x27;s release and its install short.</dd>
+      <dt>Remediation</dt><dd>System Settings &gt; General &gt; Software Update &gt; Automatic Updates: turn on &#x27;Check for updates&#x27; and &#x27;Download new updates when available&#x27;.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 SI-2</span><span class="tag">800-53 SI-2(5)</span>
+        <span class="tag">CSF PR.PS-02</span><span class="tag">CSF ID.RA-01</span>
+        <span class="tag">CIS &sect;1 - Install Updates, Patches and Additional Security Software</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">MAC-007</span>
+    <span class="ftitle">Security responses and system files install automatically</span>
+    <span class="sev sev-high">High</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Security responses: enabled (CriticalUpdateInstall = 1, ConfigDataInstall = 1)</dd>
+      <dt>Why it matters</dt><dd>Rapid Security Responses and XProtect/system data files deliver Apple&#x27;s fastest fixes for actively exploited bugs and new malware signatures.</dd>
+      <dt>Remediation</dt><dd>System Settings &gt; General &gt; Software Update &gt; Automatic Updates: turn on &#x27;Install Security Responses and system files&#x27;.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 SI-2</span><span class="tag">800-53 SI-3</span>
+        <span class="tag">CSF PR.PS-02</span>
+        <span class="tag">CIS &sect;1 - Install Updates, Patches and Additional Security Software</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">MAC-009</span>
+    <span class="ftitle">No Apple software updates are pending</span>
+    <span class="sev sev-high">High</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">No new software available</dd>
+      <dt>Why it matters</dt><dd>Pending updates mean known, published vulnerabilities are still present on the system.</dd>
+      <dt>Remediation</dt><dd>System Settings &gt; General &gt; Software Update &gt; Update Now, or run `softwareupdate -ia`.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 SI-2</span><span class="tag">800-53 RA-5</span>
+        <span class="tag">CSF PR.PS-02</span><span class="tag">CSF ID.RA-01</span>
+        <span class="tag">CIS &sect;1 - Install Updates, Patches and Additional Security Software</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">MAC-010</span>
+    <span class="ftitle">Remote Login (SSH) is disabled</span>
+    <span class="sev sev-high">High</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Nothing is listening on TCP 22</dd>
+      <dt>Why it matters</dt><dd>An exposed SSH service invites password-guessing attacks and is unnecessary on most endpoints.</dd>
+      <dt>Remediation</dt><dd>System Settings &gt; General &gt; Sharing &gt; Remote Login &gt; Off.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 AC-17</span><span class="tag">800-53 CM-7</span>
+        <span class="tag">CSF PR.IR-01</span><span class="tag">CSF PR.PS-01</span>
+        <span class="tag">CIS &sect;2 - System Settings</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">MAC-011</span>
+    <span class="ftitle">Screen Sharing is disabled</span>
+    <span class="sev sev-high">High</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Nothing is listening on TCP 5900</dd>
+      <dt>Why it matters</dt><dd>VNC-based screen sharing grants full interactive control of the desktop to anyone with credentials.</dd>
+      <dt>Remediation</dt><dd>System Settings &gt; General &gt; Sharing &gt; Screen Sharing &gt; Off.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 AC-17</span><span class="tag">800-53 CM-7</span>
+        <span class="tag">CSF PR.IR-01</span>
+        <span class="tag">CIS &sect;2 - System Settings</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">MAC-012</span>
+    <span class="ftitle">Remote Management (ARD) is disabled</span>
+    <span class="sev sev-high">High</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Nothing is listening on TCP 3283</dd>
+      <dt>Why it matters</dt><dd>Apple Remote Desktop gives remote administrative control; it should only run when centrally managed.</dd>
+      <dt>Remediation</dt><dd>System Settings &gt; General &gt; Sharing &gt; Remote Management &gt; Off.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 AC-17</span><span class="tag">800-53 CM-7</span>
+        <span class="tag">CSF PR.IR-01</span>
+        <span class="tag">CIS &sect;2 - System Settings</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">MAC-021</span>
+    <span class="ftitle">Automatic login is disabled</span>
+    <span class="sev sev-high">High</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">autoLoginUser not set</dd>
+      <dt>Why it matters</dt><dd>With automatic login, anyone who powers on the Mac is signed in, and on Macs without FileVault this skips authentication entirely.</dd>
+      <dt>Remediation</dt><dd>System Settings &gt; Users &amp; Groups &gt; Automatically log in as &gt; Off.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 IA-2</span><span class="tag">800-53 AC-3</span>
+        <span class="tag">CSF PR.AA-03</span>
+        <span class="tag">CIS &sect;2 - System Settings</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">MAC-005</span>
+    <span class="ftitle">Firewall stealth mode is enabled</span>
+    <span class="sev sev-medium">Medium</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Firewall stealth mode is on</dd>
+      <dt>Why it matters</dt><dd>Stealth mode ignores probes such as ping and closed-port scans, so the Mac is harder to discover.</dd>
+      <dt>Remediation</dt><dd>System Settings &gt; Network &gt; Firewall &gt; Options &gt; Enable stealth mode.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 SC-7</span><span class="tag">800-53 CM-7</span>
+        <span class="tag">CSF PR.IR-01</span>
+        <span class="tag">CIS &sect;2 - System Settings</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">MAC-008</span>
+    <span class="ftitle">macOS updates install automatically</span>
+    <span class="sev sev-medium">Medium</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Automatic macOS install: enabled (AutomaticallyInstallMacOSUpdates = 1)</dd>
+      <dt>Why it matters</dt><dd>Automatic installation removes reliance on the user to apply OS patches.</dd>
+      <dt>Remediation</dt><dd>System Settings &gt; General &gt; Software Update &gt; Automatic Updates: turn on &#x27;Install macOS updates&#x27;.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 SI-2(5)</span>
+        <span class="tag">CSF PR.PS-02</span>
+        <span class="tag">CIS &sect;1 - Install Updates, Patches and Additional Security Software</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">MAC-013</span>
+    <span class="ftitle">Remote Apple Events are disabled</span>
+    <span class="sev sev-medium">Medium</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Nothing is listening on TCP 3031</dd>
+      <dt>Why it matters</dt><dd>Remote Apple Events let other computers send AppleScript commands to this Mac.</dd>
+      <dt>Remediation</dt><dd>System Settings &gt; General &gt; Sharing &gt; Remote Application Scripting &gt; Off.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 AC-17</span><span class="tag">800-53 CM-7</span>
+        <span class="tag">CSF PR.IR-01</span>
+        <span class="tag">CIS &sect;2 - System Settings</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">MAC-014</span>
+    <span class="ftitle">File Sharing (SMB) is disabled</span>
+    <span class="sev sev-medium">Medium</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Nothing is listening on TCP 445</dd>
+      <dt>Why it matters</dt><dd>File sharing exposes local folders to the network and is a common lateral-movement path.</dd>
+      <dt>Remediation</dt><dd>System Settings &gt; General &gt; Sharing &gt; File Sharing &gt; Off.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 CM-7</span><span class="tag">800-53 AC-3</span>
+        <span class="tag">CSF PR.IR-01</span><span class="tag">CSF PR.DS-01</span>
+        <span class="tag">CIS &sect;2 - System Settings</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">MAC-016</span>
+    <span class="ftitle">Internet Sharing is disabled</span>
+    <span class="sev sev-medium">Medium</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Internet Sharing is off</dd>
+      <dt>Why it matters</dt><dd>Internet Sharing turns the Mac into a router and can bridge a secure network to an untrusted one.</dd>
+      <dt>Remediation</dt><dd>System Settings &gt; General &gt; Sharing &gt; Internet Sharing &gt; Off.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 AC-4</span><span class="tag">800-53 CM-7</span>
+        <span class="tag">CSF PR.IR-01</span>
+        <span class="tag">CIS &sect;2 - System Settings</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">MAC-020</span>
+    <span class="ftitle">Guest account is disabled</span>
+    <span class="sev sev-medium">Medium</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Guest account disabled (key not set; disabled by default)</dd>
+      <dt>Why it matters</dt><dd>A guest account allows unauthenticated, unattributable use of the computer.</dd>
+      <dt>Remediation</dt><dd>System Settings &gt; Users &amp; Groups &gt; Guest User &gt; Off.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 AC-2</span><span class="tag">800-53 IA-2</span>
+        <span class="tag">CSF PR.AA-01</span>
+        <span class="tag">CIS &sect;2 - System Settings</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">MAC-022</span>
+    <span class="ftitle">Password hints are disabled</span>
+    <span class="sev sev-medium">Medium</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Password hints are not shown</dd>
+      <dt>Why it matters</dt><dd>Password hints help an attacker at the keyboard guess the password.</dd>
+      <dt>Remediation</dt><dd>Run `sudo defaults write /Library/Preferences/com.apple.loginwindow RetriesUntilHint -int 0`.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 IA-6</span>
+        <span class="tag">CSF PR.AA-03</span>
+        <span class="tag">CIS &sect;2 - System Settings</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">MAC-025</span>
+    <span class="ftitle">Screen saver starts within 20 minutes</span>
+    <span class="sev sev-medium">Medium</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Screen saver starts after 10 min</dd>
+      <dt>Why it matters</dt><dd>An unattended unlocked session gives anyone nearby full access to the user&#x27;s data and accounts.</dd>
+      <dt>Remediation</dt><dd>System Settings &gt; Lock Screen &gt; Start Screen Saver when inactive: 20 minutes or less.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 AC-11</span>
+        <span class="tag">CSF PR.AA-03</span>
+        <span class="tag">CIS &sect;2 - System Settings</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">MAC-026</span>
+    <span class="ftitle">Password required immediately after sleep or screen saver</span>
+    <span class="sev sev-medium">Medium</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Password required immediately after sleep or screen saver</dd>
+      <dt>Why it matters</dt><dd>A grace period lets someone wake the Mac and get in without a password.</dd>
+      <dt>Remediation</dt><dd>System Settings &gt; Lock Screen &gt; Require password after screen saver begins or display is turned off: Immediately.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 AC-11</span>
+        <span class="tag">CSF PR.AA-03</span>
+        <span class="tag">CIS &sect;2 - System Settings</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">MAC-027</span>
+    <span class="ftitle">Network time synchronization is enabled</span>
+    <span class="sev sev-medium">Medium</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Network Time: On</dd>
+      <dt>Why it matters</dt><dd>Accurate clocks are required to correlate log events during an investigation.</dd>
+      <dt>Remediation</dt><dd>System Settings &gt; General &gt; Date &amp; Time &gt; Set time and date automatically &gt; On.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 AU-8</span>
+        <span class="tag">CSF PR.PS-04</span>
+        <span class="tag">CIS &sect;2 - System Settings</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">MAC-015</span>
+    <span class="ftitle">AirPlay Receiver is disabled</span>
+    <span class="sev sev-low">Low</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Nothing is listening on TCP 7000</dd>
+      <dt>Why it matters</dt><dd>AirPlay Receiver opens a listening network service that most work laptops never need.</dd>
+      <dt>Remediation</dt><dd>System Settings &gt; General &gt; AirDrop &amp; Handoff &gt; AirPlay Receiver &gt; Off.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 CM-7</span>
+        <span class="tag">CSF PR.PS-01</span>
+        <span class="tag">CIS &sect;2 - System Settings</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">MAC-017</span>
+    <span class="ftitle">Printer Sharing is disabled</span>
+    <span class="sev sev-low">Low</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">_share_printers=0</dd>
+      <dt>Why it matters</dt><dd>Printer sharing exposes the CUPS print service to the local network.</dd>
+      <dt>Remediation</dt><dd>System Settings &gt; General &gt; Sharing &gt; Printer Sharing &gt; Off.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 CM-7</span>
+        <span class="tag">CSF PR.PS-01</span>
+        <span class="tag">CIS &sect;2 - System Settings</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">MAC-018</span>
+    <span class="ftitle">Bluetooth Sharing is disabled</span>
+    <span class="sev sev-low">Low</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Bluetooth Sharing is off</dd>
+      <dt>Why it matters</dt><dd>Bluetooth Sharing lets nearby devices browse or send files to this Mac.</dd>
+      <dt>Remediation</dt><dd>System Settings &gt; General &gt; Sharing &gt; Bluetooth Sharing &gt; Off.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 AC-18</span><span class="tag">800-53 CM-7</span>
+        <span class="tag">CSF PR.PS-01</span>
+        <span class="tag">CIS &sect;2 - System Settings</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">MAC-019</span>
+    <span class="ftitle">Wake for network access is disabled</span>
+    <span class="sev sev-low">Low</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">Wake for network access is off</dd>
+      <dt>Why it matters</dt><dd>Wake-on-LAN lets network traffic wake a sleeping Mac, extending its exposure window.</dd>
+      <dt>Remediation</dt><dd>System Settings &gt; Battery (or Energy) &gt; Options &gt; Wake for network access &gt; Never.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 CM-7</span>
+        <span class="tag">CSF PR.PS-01</span>
+        <span class="tag">CIS &sect;2 - System Settings</span></dd>
+    </dl>
+  </div>
+</details>
+<details class="finding s-pass">
+  <summary>
+    <span class="pill p-pass">PASS</span>
+    <span class="fid mono">MAC-023</span>
+    <span class="ftitle">Login window prompts for name and password</span>
+    <span class="sev sev-low">Low</span>
+  </summary>
+  <div class="fbody">
+    <dl>
+      <dt>Evidence</dt><dd class="mono ev">SHOWFULLNAME = 1 (name and password fields)</dd>
+      <dt>Why it matters</dt><dd>Showing a list of accounts hands an attacker valid usernames.</dd>
+      <dt>Remediation</dt><dd>System Settings &gt; Lock Screen &gt; Show user name and photo... set Login window shows to &#x27;Name and password&#x27;.</dd>
+      <dt>Mappings</dt><dd class="tags">
+        <span class="tag">800-53 CM-6</span>
+        <span class="tag">CSF PR.AA-03</span>
+        <span class="tag">CIS &sect;2 - System Settings</span></dd>
+    </dl>
+  </div>
+</details></div>
+
+<footer>
+  <b>Methodology.</b> Each control is tested with read-only macOS commands; no settings are changed.
+  The score weights each evaluated control by severity (High&nbsp;3, Medium&nbsp;2, Low&nbsp;1); risk-accepted
+  findings count as not passed. Manual and skipped checks are excluded from scoring.
+  CIS references point to the benchmark section only; confirm recommendation numbers against the benchmark version in use.
+  Risk rating: 2+ open High = High Risk; 1 High or 3+ Medium = Elevated; any other open finding = Moderate.
+</footer>
+</div>
+<script>
+document.getElementById('tb').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('#tb button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.finding').forEach(d => {
+    const f = b.dataset.f;
+    d.style.display = (f === 'all' || d.classList.contains(f) || (f === 's-manual' && d.classList.contains('s-error'))) ? '' : 'none';
+  });
+});
+</script>
+</body></html>

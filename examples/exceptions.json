@@ -1,0 +1,7 @@
+{
+  "MAC-024": {
+    "justification": "Single-user personal Mac; the owner is also the system administrator. Compensating controls: FileVault on, Gatekeeper on, admin password required for every elevation, no shared use.",
+    "approved_by": "Robert Ruiz (system owner)",
+    "expires": "2027-06-30"
+  }
+}

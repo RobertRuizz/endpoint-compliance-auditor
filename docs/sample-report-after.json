@@ -1,0 +1,567 @@
+{
+  "tool_version": "1.0.0",
+  "scanned_at": "2026-12-02T13:34:18-05:00",
+  "host": {
+    "hostname": "Demo-MacBook-Pro",
+    "os_version": "macOS 15.6 (24G84)",
+    "model": "Mac15,3",
+    "arch": "arm64",
+    "user": "demo"
+  },
+  "findings": [
+    {
+      "id": "MAC-001",
+      "title": "FileVault disk encryption is enabled",
+      "category": "Data Protection",
+      "severity": "High",
+      "status": "PASS",
+      "evidence": "FileVault is On.",
+      "rationale": "A lost or stolen laptop without full-disk encryption exposes every file on it, which turns a hardware loss into a reportable data breach.",
+      "remediation": "System Settings > Privacy & Security > FileVault > Turn On. Store the recovery key with IT (or in a managed escrow), not on the Mac itself.",
+      "nist_800_53": [
+        "SC-28",
+        "SC-28(1)"
+      ],
+      "nist_csf": [
+        "PR.DS-01"
+      ],
+      "cis_section": "2 - System Settings",
+      "exception": null
+    },
+    {
+      "id": "MAC-002",
+      "title": "System Integrity Protection (SIP) is enabled",
+      "category": "Platform Integrity",
+      "severity": "High",
+      "status": "PASS",
+      "evidence": "System Integrity Protection status: enabled.",
+      "rationale": "SIP stops even root-level malware from modifying protected system files and processes.",
+      "remediation": "Boot into Recovery (hold the power button on Apple silicon), open Terminal, run `csrutil enable`, restart.",
+      "nist_800_53": [
+        "SI-7",
+        "AC-3"
+      ],
+      "nist_csf": [
+        "PR.PS-01"
+      ],
+      "cis_section": "5 - System Access, Authentication and Authorization",
+      "exception": null
+    },
+    {
+      "id": "MAC-003",
+      "title": "Gatekeeper is enabled",
+      "category": "Platform Integrity",
+      "severity": "High",
+      "status": "PASS",
+      "evidence": "assessments enabled",
+      "rationale": "Gatekeeper blocks unsigned and unnotarized apps, which is the main way commodity Mac malware gets installed.",
+      "remediation": "Run `sudo spctl --master-enable`, then set System Settings > Privacy & Security > Allow applications from to 'App Store and identified developers'.",
+      "nist_800_53": [
+        "CM-14",
+        "SI-3"
+      ],
+      "nist_csf": [
+        "PR.PS-05"
+      ],
+      "cis_section": "2 - System Settings",
+      "exception": null
+    },
+    {
+      "id": "MAC-004",
+      "title": "Application firewall is enabled",
+      "category": "Network Protection",
+      "severity": "High",
+      "status": "PASS",
+      "evidence": "Firewall is enabled. (State = 1)",
+      "rationale": "The firewall blocks unsolicited inbound connections to apps and services, shrinking the attack surface on untrusted networks such as hotels, airports and coffee shops.",
+      "remediation": "System Settings > Network > Firewall > On.",
+      "nist_800_53": [
+        "SC-7"
+      ],
+      "nist_csf": [
+        "PR.IR-01"
+      ],
+      "cis_section": "2 - System Settings",
+      "exception": null
+    },
+    {
+      "id": "MAC-005",
+      "title": "Firewall stealth mode is enabled",
+      "category": "Network Protection",
+      "severity": "Medium",
+      "status": "PASS",
+      "evidence": "Firewall stealth mode is on",
+      "rationale": "Stealth mode ignores probes such as ping and closed-port scans, so the Mac is harder to discover.",
+      "remediation": "System Settings > Network > Firewall > Options > Enable stealth mode.",
+      "nist_800_53": [
+        "SC-7",
+        "CM-7"
+      ],
+      "nist_csf": [
+        "PR.IR-01"
+      ],
+      "cis_section": "2 - System Settings",
+      "exception": null
+    },
+    {
+      "id": "MAC-006",
+      "title": "Automatic update checks and downloads are enabled",
+      "category": "Patch Management",
+      "severity": "High",
+      "status": "PASS",
+      "evidence": "Automatic check and download: enabled (AutomaticCheckEnabled = 1, AutomaticDownload = 1)",
+      "rationale": "Unpatched software is one of the most common entry points for attackers; automatic checks keep the window between a patch's release and its install short.",
+      "remediation": "System Settings > General > Software Update > Automatic Updates: turn on 'Check for updates' and 'Download new updates when available'.",
+      "nist_800_53": [
+        "SI-2",
+        "SI-2(5)"
+      ],
+      "nist_csf": [
+        "PR.PS-02",
+        "ID.RA-01"
+      ],
+      "cis_section": "1 - Install Updates, Patches and Additional Security Software",
+      "exception": null
+    },
+    {
+      "id": "MAC-007",
+      "title": "Security responses and system files install automatically",
+      "category": "Patch Management",
+      "severity": "High",
+      "status": "PASS",
+      "evidence": "Security responses: enabled (CriticalUpdateInstall = 1, ConfigDataInstall = 1)",
+      "rationale": "Rapid Security Responses and XProtect/system data files deliver Apple's fastest fixes for actively exploited bugs and new malware signatures.",
+      "remediation": "System Settings > General > Software Update > Automatic Updates: turn on 'Install Security Responses and system files'.",
+      "nist_800_53": [
+        "SI-2",
+        "SI-3"
+      ],
+      "nist_csf": [
+        "PR.PS-02"
+      ],
+      "cis_section": "1 - Install Updates, Patches and Additional Security Software",
+      "exception": null
+    },
+    {
+      "id": "MAC-008",
+      "title": "macOS updates install automatically",
+      "category": "Patch Management",
+      "severity": "Medium",
+      "status": "PASS",
+      "evidence": "Automatic macOS install: enabled (AutomaticallyInstallMacOSUpdates = 1)",
+      "rationale": "Automatic installation removes reliance on the user to apply OS patches.",
+      "remediation": "System Settings > General > Software Update > Automatic Updates: turn on 'Install macOS updates'.",
+      "nist_800_53": [
+        "SI-2(5)"
+      ],
+      "nist_csf": [
+        "PR.PS-02"
+      ],
+      "cis_section": "1 - Install Updates, Patches and Additional Security Software",
+      "exception": null
+    },
+    {
+      "id": "MAC-009",
+      "title": "No Apple software updates are pending",
+      "category": "Patch Management",
+      "severity": "High",
+      "status": "PASS",
+      "evidence": "No new software available",
+      "rationale": "Pending updates mean known, published vulnerabilities are still present on the system.",
+      "remediation": "System Settings > General > Software Update > Update Now, or run `softwareupdate -ia`.",
+      "nist_800_53": [
+        "SI-2",
+        "RA-5"
+      ],
+      "nist_csf": [
+        "PR.PS-02",
+        "ID.RA-01"
+      ],
+      "cis_section": "1 - Install Updates, Patches and Additional Security Software",
+      "exception": null
+    },
+    {
+      "id": "MAC-010",
+      "title": "Remote Login (SSH) is disabled",
+      "category": "Remote Access",
+      "severity": "High",
+      "status": "PASS",
+      "evidence": "Nothing is listening on TCP 22",
+      "rationale": "An exposed SSH service invites password-guessing attacks and is unnecessary on most endpoints.",
+      "remediation": "System Settings > General > Sharing > Remote Login > Off.",
+      "nist_800_53": [
+        "AC-17",
+        "CM-7"
+      ],
+      "nist_csf": [
+        "PR.IR-01",
+        "PR.PS-01"
+      ],
+      "cis_section": "2 - System Settings",
+      "exception": null
+    },
+    {
+      "id": "MAC-011",
+      "title": "Screen Sharing is disabled",
+      "category": "Remote Access",
+      "severity": "High",
+      "status": "PASS",
+      "evidence": "Nothing is listening on TCP 5900",
+      "rationale": "VNC-based screen sharing grants full interactive control of the desktop to anyone with credentials.",
+      "remediation": "System Settings > General > Sharing > Screen Sharing > Off.",
+      "nist_800_53": [
+        "AC-17",
+        "CM-7"
+      ],
+      "nist_csf": [
+        "PR.IR-01"
+      ],
+      "cis_section": "2 - System Settings",
+      "exception": null
+    },
+    {
+      "id": "MAC-012",
+      "title": "Remote Management (ARD) is disabled",
+      "category": "Remote Access",
+      "severity": "High",
+      "status": "PASS",
+      "evidence": "Nothing is listening on TCP 3283",
+      "rationale": "Apple Remote Desktop gives remote administrative control; it should only run when centrally managed.",
+      "remediation": "System Settings > General > Sharing > Remote Management > Off.",
+      "nist_800_53": [
+        "AC-17",
+        "CM-7"
+      ],
+      "nist_csf": [
+        "PR.IR-01"
+      ],
+      "cis_section": "2 - System Settings",
+      "exception": null
+    },
+    {
+      "id": "MAC-013",
+      "title": "Remote Apple Events are disabled",
+      "category": "Remote Access",
+      "severity": "Medium",
+      "status": "PASS",
+      "evidence": "Nothing is listening on TCP 3031",
+      "rationale": "Remote Apple Events let other computers send AppleScript commands to this Mac.",
+      "remediation": "System Settings > General > Sharing > Remote Application Scripting > Off.",
+      "nist_800_53": [
+        "AC-17",
+        "CM-7"
+      ],
+      "nist_csf": [
+        "PR.IR-01"
+      ],
+      "cis_section": "2 - System Settings",
+      "exception": null
+    },
+    {
+      "id": "MAC-014",
+      "title": "File Sharing (SMB) is disabled",
+      "category": "Sharing Services",
+      "severity": "Medium",
+      "status": "PASS",
+      "evidence": "Nothing is listening on TCP 445",
+      "rationale": "File sharing exposes local folders to the network and is a common lateral-movement path.",
+      "remediation": "System Settings > General > Sharing > File Sharing > Off.",
+      "nist_800_53": [
+        "CM-7",
+        "AC-3"
+      ],
+      "nist_csf": [
+        "PR.IR-01",
+        "PR.DS-01"
+      ],
+      "cis_section": "2 - System Settings",
+      "exception": null
+    },
+    {
+      "id": "MAC-015",
+      "title": "AirPlay Receiver is disabled",
+      "category": "Sharing Services",
+      "severity": "Low",
+      "status": "PASS",
+      "evidence": "Nothing is listening on TCP 7000",
+      "rationale": "AirPlay Receiver opens a listening network service that most work laptops never need.",
+      "remediation": "System Settings > General > AirDrop & Handoff > AirPlay Receiver > Off.",
+      "nist_800_53": [
+        "CM-7"
+      ],
+      "nist_csf": [
+        "PR.PS-01"
+      ],
+      "cis_section": "2 - System Settings",
+      "exception": null
+    },
+    {
+      "id": "MAC-016",
+      "title": "Internet Sharing is disabled",
+      "category": "Sharing Services",
+      "severity": "Medium",
+      "status": "PASS",
+      "evidence": "Internet Sharing is off",
+      "rationale": "Internet Sharing turns the Mac into a router and can bridge a secure network to an untrusted one.",
+      "remediation": "System Settings > General > Sharing > Internet Sharing > Off.",
+      "nist_800_53": [
+        "AC-4",
+        "CM-7"
+      ],
+      "nist_csf": [
+        "PR.IR-01"
+      ],
+      "cis_section": "2 - System Settings",
+      "exception": null
+    },
+    {
+      "id": "MAC-017",
+      "title": "Printer Sharing is disabled",
+      "category": "Sharing Services",
+      "severity": "Low",
+      "status": "PASS",
+      "evidence": "_share_printers=0",
+      "rationale": "Printer sharing exposes the CUPS print service to the local network.",
+      "remediation": "System Settings > General > Sharing > Printer Sharing > Off.",
+      "nist_800_53": [
+        "CM-7"
+      ],
+      "nist_csf": [
+        "PR.PS-01"
+      ],
+      "cis_section": "2 - System Settings",
+      "exception": null
+    },
+    {
+      "id": "MAC-018",
+      "title": "Bluetooth Sharing is disabled",
+      "category": "Sharing Services",
+      "severity": "Low",
+      "status": "PASS",
+      "evidence": "Bluetooth Sharing is off",
+      "rationale": "Bluetooth Sharing lets nearby devices browse or send files to this Mac.",
+      "remediation": "System Settings > General > Sharing > Bluetooth Sharing > Off.",
+      "nist_800_53": [
+        "AC-18",
+        "CM-7"
+      ],
+      "nist_csf": [
+        "PR.PS-01"
+      ],
+      "cis_section": "2 - System Settings",
+      "exception": null
+    },
+    {
+      "id": "MAC-019",
+      "title": "Wake for network access is disabled",
+      "category": "Sharing Services",
+      "severity": "Low",
+      "status": "PASS",
+      "evidence": "Wake for network access is off",
+      "rationale": "Wake-on-LAN lets network traffic wake a sleeping Mac, extending its exposure window.",
+      "remediation": "System Settings > Battery (or Energy) > Options > Wake for network access > Never.",
+      "nist_800_53": [
+        "CM-7"
+      ],
+      "nist_csf": [
+        "PR.PS-01"
+      ],
+      "cis_section": "2 - System Settings",
+      "exception": null
+    },
+    {
+      "id": "MAC-020",
+      "title": "Guest account is disabled",
+      "category": "Identity & Access",
+      "severity": "Medium",
+      "status": "PASS",
+      "evidence": "Guest account disabled (key not set; disabled by default)",
+      "rationale": "A guest account allows unauthenticated, unattributable use of the computer.",
+      "remediation": "System Settings > Users & Groups > Guest User > Off.",
+      "nist_800_53": [
+        "AC-2",
+        "IA-2"
+      ],
+      "nist_csf": [
+        "PR.AA-01"
+      ],
+      "cis_section": "2 - System Settings",
+      "exception": null
+    },
+    {
+      "id": "MAC-021",
+      "title": "Automatic login is disabled",
+      "category": "Identity & Access",
+      "severity": "High",
+      "status": "PASS",
+      "evidence": "autoLoginUser not set",
+      "rationale": "With automatic login, anyone who powers on the Mac is signed in, and on Macs without FileVault this skips authentication entirely.",
+      "remediation": "System Settings > Users & Groups > Automatically log in as > Off.",
+      "nist_800_53": [
+        "IA-2",
+        "AC-3"
+      ],
+      "nist_csf": [
+        "PR.AA-03"
+      ],
+      "cis_section": "2 - System Settings",
+      "exception": null
+    },
+    {
+      "id": "MAC-022",
+      "title": "Password hints are disabled",
+      "category": "Identity & Access",
+      "severity": "Medium",
+      "status": "PASS",
+      "evidence": "Password hints are not shown",
+      "rationale": "Password hints help an attacker at the keyboard guess the password.",
+      "remediation": "Run `sudo defaults write /Library/Preferences/com.apple.loginwindow RetriesUntilHint -int 0`.",
+      "nist_800_53": [
+        "IA-6"
+      ],
+      "nist_csf": [
+        "PR.AA-03"
+      ],
+      "cis_section": "2 - System Settings",
+      "exception": null
+    },
+    {
+      "id": "MAC-023",
+      "title": "Login window prompts for name and password",
+      "category": "Identity & Access",
+      "severity": "Low",
+      "status": "PASS",
+      "evidence": "SHOWFULLNAME = 1 (name and password fields)",
+      "rationale": "Showing a list of accounts hands an attacker valid usernames.",
+      "remediation": "System Settings > Lock Screen > Show user name and photo... set Login window shows to 'Name and password'.",
+      "nist_800_53": [
+        "CM-6"
+      ],
+      "nist_csf": [
+        "PR.AA-03"
+      ],
+      "cis_section": "2 - System Settings",
+      "exception": null
+    },
+    {
+      "id": "MAC-024",
+      "title": "Daily-use account is not an administrator",
+      "category": "Identity & Access",
+      "severity": "Medium",
+      "status": "RISK ACCEPTED",
+      "evidence": "The account running this scan is in the admin group",
+      "rationale": "Working as admin means any malware the user runs can make system-wide changes after one password prompt. Least privilege calls for a separate admin account used only for administration.",
+      "remediation": "Create a separate admin account, then remove admin rights from the daily account in System Settings > Users & Groups. Many individuals formally accept this risk instead (see exceptions).",
+      "nist_800_53": [
+        "AC-6",
+        "AC-6(2)"
+      ],
+      "nist_csf": [
+        "PR.AA-05"
+      ],
+      "cis_section": "5 - System Access, Authentication and Authorization",
+      "exception": {
+        "justification": "Single-user personal Mac; the owner is also the system administrator. Compensating controls: FileVault on, Gatekeeper on, admin password required for every elevation, no shared use.",
+        "approved_by": "Robert Ruiz (system owner)",
+        "expires": "2027-06-30"
+      }
+    },
+    {
+      "id": "MAC-025",
+      "title": "Screen saver starts within 20 minutes",
+      "category": "Session Security",
+      "severity": "Medium",
+      "status": "PASS",
+      "evidence": "Screen saver starts after 10 min",
+      "rationale": "An unattended unlocked session gives anyone nearby full access to the user's data and accounts.",
+      "remediation": "System Settings > Lock Screen > Start Screen Saver when inactive: 20 minutes or less.",
+      "nist_800_53": [
+        "AC-11"
+      ],
+      "nist_csf": [
+        "PR.AA-03"
+      ],
+      "cis_section": "2 - System Settings",
+      "exception": null
+    },
+    {
+      "id": "MAC-026",
+      "title": "Password required immediately after sleep or screen saver",
+      "category": "Session Security",
+      "severity": "Medium",
+      "status": "PASS",
+      "evidence": "Password required immediately after sleep or screen saver",
+      "rationale": "A grace period lets someone wake the Mac and get in without a password.",
+      "remediation": "System Settings > Lock Screen > Require password after screen saver begins or display is turned off: Immediately.",
+      "nist_800_53": [
+        "AC-11"
+      ],
+      "nist_csf": [
+        "PR.AA-03"
+      ],
+      "cis_section": "2 - System Settings",
+      "exception": null
+    },
+    {
+      "id": "MAC-027",
+      "title": "Network time synchronization is enabled",
+      "category": "Audit & Logging",
+      "severity": "Medium",
+      "status": "PASS",
+      "evidence": "Network Time: On",
+      "rationale": "Accurate clocks are required to correlate log events during an investigation.",
+      "remediation": "System Settings > General > Date & Time > Set time and date automatically > On.",
+      "nist_800_53": [
+        "AU-8"
+      ],
+      "nist_csf": [
+        "PR.PS-04"
+      ],
+      "cis_section": "2 - System Settings",
+      "exception": null
+    }
+  ],
+  "summary": {
+    "counts": {
+      "PASS": 26,
+      "FAIL": 0,
+      "RISK ACCEPTED": 1,
+      "MANUAL": 0,
+      "SKIPPED": 0,
+      "ERROR": 0
+    },
+    "evaluated": 27,
+    "score": 96.7,
+    "pass_rate": 96.3,
+    "open_by_severity": {
+      "High": 0,
+      "Medium": 0,
+      "Low": 0
+    },
+    "rating": "Low Risk"
+  },
+  "comparison": {
+    "baseline_scanned_at": "2026-12-02T13:34:18-05:00",
+    "baseline_score": 46.7,
+    "current_score": 96.7,
+    "score_delta": 50.0,
+    "remediated": [
+      "MAC-001",
+      "MAC-004",
+      "MAC-005",
+      "MAC-006",
+      "MAC-008",
+      "MAC-009",
+      "MAC-010",
+      "MAC-014",
+      "MAC-015",
+      "MAC-019",
+      "MAC-022",
+      "MAC-023",
+      "MAC-025",
+      "MAC-026"
+    ],
+    "regressed": [],
+    "still_open": []
+  }
+}
